@@ -10,11 +10,13 @@
 
 import { FileText, Briefcase, Mail, House } from "lucide-react";
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
-import { DyslexicToggleButton } from "./Dyslexic";
+import { DyslexicToggleButton, useDyslexic } from "./Dyslexic";
 import Logo from "./Logo";
 import HeaderNavigationLink from "./HeaderNavigationLink";
 
 export default function Header() {
+  const { dyslexic } = useDyslexic();
+
   return (
     <header className="p-4 bg-white text-black fixed w-screen top-0 z-40 shadow-md">
       <div className="container mx-auto flex items-center justify-between">
@@ -61,10 +63,10 @@ export default function Header() {
                     Icon={Mail}></HeaderNavigationLink>
                 </div>
                 <div className="flex flex-col gap-3 mt-6 w-full align-middle justify-center">
-                  <h3 className="text-2xl text-black/80 font-bold w-full text-center">
+                  <h3 className={`${dyslexic ? "hidden md:block " : ""}text-2xl text-black/80 font-bold w-full text-center`}>
                     Dyslexic?
                   </h3>
-                  <p className="text-black/80 w-full text-center md:w-2/3 mx-auto mb-5">
+                  <p className={`${dyslexic ? "hidden md:block " : ""}text-black/80 w-full text-center md:w-2/3 mx-auto mb-5`}>
                     This website uses the OpenDyslexic font to improve
                     readability for dyslexic users. Toggle it below.
                   </p>

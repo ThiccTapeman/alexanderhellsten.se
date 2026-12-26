@@ -9,7 +9,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import pg from "pg";
 import { hashPassword } from "../src/lib/auth-core.mjs";
-import { collections } from "../src/lib/content-schema.mjs";
+import { collections, emptyRecord } from "../src/lib/content-schema.mjs";
 import sharp from "sharp";
 
 // Catch the external-package packaging regression before starting a server that
@@ -155,7 +155,7 @@ try {
     const stale = await request(`/api/admin/content/${name}`, { authenticated: true, method: "DELETE", body: { id: row.id, version: row.version } });
     assert.equal(stale.status, 409);
     row = (await updated.json()).records.at(-1);
-    const page = name === "projects" ? "/projects" : "/resume";
+    const page = name === "projects" ? "/projects" : name === "featured_work" ? "/" : "/resume";
     const publicPage = await request(page);
     assert.equal(publicPage.status, 200);
     const publicHtml = await publicPage.text();
@@ -203,10 +203,24 @@ try {
       assert.equal(restoredDetail.status, 200, "Cached redirect survived restoring the article");
       assert.ok((await restoredDetail.text()).includes("A unique case study narrative"));
     }
+    if (name === "projects") {
+      const featured = { ...emptyRecord("featured_work", 999), projectId: row.id };
+      const createFeatured = await request("/api/admin/content/featured_work", { authenticated: true, method: "POST", body: { record: featured } });
+      assert.equal(createFeatured.status, 200);
+      const featuredRow = (await createFeatured.json()).records.at(-1);
+      assert.ok((await (await request("/")).text()).includes(record.projectName), "Linked project missing from homepage");
+      const changedProject = { ...record, projectName: "Updated linked project", sections: record.sections };
+      const result = await request("/api/admin/content/projects", { authenticated: true, method: "PUT", body: { id: row.id, version: row.version, record: changedProject } });
+      assert.equal(result.status, 200);
+      row = (await result.json()).records.at(-1);
+      assert.ok((await (await request("/")).text()).includes(changedProject.projectName), "Homepage retained stale project title");
+      assert.equal((await request("/api/admin/content/featured_work", { authenticated: true, method: "PUT", body: { id: featuredRow.id, version: featuredRow.version, record: { ...featured, projectId: 2147483647 } } })).status, 400);
+    }
     const removed = await request(`/api/admin/content/${name}`, { authenticated: true, method: "DELETE", body: { id: row.id, version: row.version } });
     assert.equal(removed.status, 200);
     assert.ok(!(await (await request(page)).text()).includes(record[titleField]), `${name} deletion remained in the public cache`);
     if (name === "projects") {
+      assert.ok(!(await (await request("/")).text()).includes("Updated linked project"), "Deleted linked project stayed on homepage");
       assert.equal((await request(`/projects/view/${row.id}`)).status, 404);
       assert.ok(!(await (await request("/sitemap.xml")).text()).includes(`/projects/view/${row.id}</loc>`), "Deleted project remained in sitemap");
     }

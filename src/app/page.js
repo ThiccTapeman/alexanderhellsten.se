@@ -9,6 +9,7 @@
 // "/"
 
 import Hero from "./home/partials/hero";
+import FeaturedWork from "./home/partials/featuredwork";
 import AboutMe from "./home/partials/aboutme";
 import Discover from "./home/partials/discover";
 
@@ -27,6 +28,7 @@ export default function Home() {
   return (
     <>
       <Hero></Hero>
+      <FeaturedWork></FeaturedWork>
       <AboutMe></AboutMe>
       <Discover></Discover>
     </>

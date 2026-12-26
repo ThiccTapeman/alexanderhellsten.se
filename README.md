@@ -212,3 +212,19 @@ logout, robots.txt and sitemap.xml, then shuts both servers down. No production
 credentials or data are used. Project tests also cover legacy migration, modular
 section round-trips and reordering, invalid media, missing project URLs, and
 independent-project updates across résumé views.
+
+### Featured Work (homepage)
+
+Open `/admin`, choose **Featured Work**, then **Add entry**. Pick a project
+from the existing project list, or choose Standalone entry for an open-source
+contribution. Linked entries inherit the project's title, description,
+technologies, image and links; optional overrides are homepage-only. Add
+evidence links, labels/statuses, an optional highlight and display order.
+Removing a featured entry does not delete the project; deleting a project
+removes its linked featured entries. Hidden projects can be featured explicitly.
+
+Migration 005 creates the new table and seeds the preview once (Mea Culpa if
+present, and the standalone Create contribution). No existing project records
+are modified. The existing migration runner applies it automatically, or run
+`npm run db:migrate` against your configured database. New entries use the
+existing authenticated admin API/version checks and cache invalidation.

@@ -28,6 +28,7 @@ export async function migrate(client) {
           throw error;
         }
         if (name === "003-images.sql" && !existingTables.has("media_images")) await execute(sql);
+        if (name === "005-featured-work.sql" && !existingTables.has("featured_work")) await execute(sql.split("-- Seed the approved preview once")[0]);
         continue;
       }
       if (name === "002-original-content.sql") {

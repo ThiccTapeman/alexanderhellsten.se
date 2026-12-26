@@ -27,6 +27,27 @@ export const collections = {
     projectDate: required, projectTechnologies: z.array(required.max(100)).max(50), projectType: required,
     projectGithub: link, projectHomepage: link, independent: z.boolean().default(false),
     showInProjects: z.boolean().default(true), sections: projectSectionsSchema, independentDetails: independentDetailsSchema, position }).strict() },
+  featured_work: { label: "Featured Work", titleField: "title", fields: [
+    ["projectId", "Project", "project"], ["title", "Title (optional override)", "text"],
+    ["label", "Category (optional override)", "text"], ["technologies", "Technologies (one per line; optional override)", "list"],
+    ["description", "Description (optional override)", "textarea"],
+    ["projectImage", "Image override", "text"],
+    ["primaryUrl", "Primary link URL", "url"], ["primaryLabel", "Primary link label", "text"],
+    ["secondaryUrl", "Secondary link URL", "url"], ["secondaryLabel", "Secondary link label", "text"],
+    ["highlight", "Highlight (e.g. 9th / 96)", "text"], ["highlightCaption", "Highlight caption", "text"],
+    ["evidence", "Evidence links", "json"],
+  ], schema: z.object({
+    projectId: z.number().int().positive().max(2147483647).nullable(),
+    title: text, label: text, technologies: z.array(required.max(100)).max(50),
+    description: z.string().trim().max(10000), projectImage: image,
+    primaryUrl: link, primaryLabel: text, secondaryUrl: link, secondaryLabel: text,
+    highlight: text, highlightCaption: text,
+    evidence: z.array(z.object({
+      label: text, title: required, url: link.refine(Boolean, "Enter a link URL."), status: text,
+    }).strict()).max(12), position,
+  }).strict().refine((record) => record.projectId !== null || Boolean(record.title && record.description), {
+    path: ["title"], message: "Select a project, or enter a title and description for a standalone entry.",
+  }) },
   education: { label: "Education", titleField: "title", fields: [
     ["title", "Title", "text"], ["school", "School", "text"], ["subject", "Subject", "text"],
     ["date", "Date", "text"], ["description", "Description", "textarea"], ["recent", "Most recent", "checkbox"],
@@ -50,8 +71,9 @@ export function collectionConfig(name) {
 export function emptyRecord(name, position = 0) {
   const record = { position };
   for (const [field, , type] of collectionConfig(name).fields) {
-    record[field] = type === "checkbox" ? false : type === "list" ? [] : type === "number" ? null : "";
+    record[field] = type === "checkbox" ? false : type === "list" ? [] : type === "number" || type === "project" ? null : "";
   }
+  if (name === "featured_work") record.evidence = [];
   if (name === "technologies") Object.assign(record, { color: backgroundColors[0], text: textColors[0] });
   if (name === "projects") Object.assign(record, { independent: false, showInProjects: true, sections: [], independentDetails: null });
   return record;

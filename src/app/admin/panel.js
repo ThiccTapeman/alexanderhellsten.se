@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import ImageField, { ImagePreview } from "./image-field";
 import ProjectEditor from "./project-editor";
+import FeaturedWorkEvidence from "./featured-work-evidence";
 import { collections, emptyRecord, backgroundColors, textColors } from "@/lib/content-schema.mjs";
 
 const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-500";
@@ -29,6 +30,7 @@ export default function AdminPanel({ authenticated }) {
   const [signedIn, setSignedIn] = useState(authenticated);
   const [collection, setCollection] = useState("projects");
   const [records, setRecords] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(authenticated);
@@ -36,6 +38,11 @@ export default function AdminPanel({ authenticated }) {
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(0);
   const config = collections[collection];
+  const selectedProject = collection === "featured_work" ? projects.find((project) => project.id === editing?.projectId) : null;
+  function recordTitle(record) {
+    if (collection === "featured_work") return record.title || projects.find((project) => project.id === record.projectId)?.projectName || "Untitled entry";
+    return record[config.titleField];
+  }
 
   useEffect(() => {
     const clearOnHistory = (event) => { if (event.persisted) window.location.reload(); };
@@ -46,8 +53,11 @@ export default function AdminPanel({ authenticated }) {
   useEffect(() => {
     if (!signedIn) return;
     let active = true;
-    request(`/api/admin/content/${collection}`).then((data) => {
-      if (active) setRecords(data.records);
+    Promise.all([
+      request(`/api/admin/content/${collection}`),
+      collection === "featured_work" ? request("/api/admin/content/projects") : Promise.resolve({ records: [] }),
+    ]).then(([data, projectData]) => {
+      if (active) { setRecords(data.records); setProjects(projectData.records); }
     }).catch((failure) => {
       if (active) {
         setError(failure.message);
@@ -128,7 +138,7 @@ export default function AdminPanel({ authenticated }) {
           {loading ? <p role="status">Loading…</p> : records.length === 0 ? <p className="py-6 text-slate-500">No entries yet.</p> : <ul className="divide-y divide-slate-100">
             {records.map((record) => <li key={record.id} className="flex items-center justify-between gap-4 py-4">
               {collection === "projects" && <ImagePreview key={record.projectImage} src={record.projectImage} alt={`${record.projectName} thumbnail`} thumbnail />}
-              <div className="min-w-0"><p className="font-semibold break-words">{record[config.titleField]}</p><p className="text-xs text-slate-500 mt-1">Order: {record.position}{record.projectDate || record.date ? ` · ${record.projectDate || record.date}` : ""}</p></div>
+              <div className="min-w-0"><p className="font-semibold break-words">{recordTitle(record)}</p><p className="text-xs text-slate-500 mt-1">Order: {record.position}{record.projectDate || record.date ? ` · ${record.projectDate || record.date}` : ""}</p></div>
               <button className="shrink-0 rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50" disabled={busy} onClick={() => {
                 if (editing && !window.confirm("Discard unsaved edits?")) return;
                 setEditing(structuredClone(record)); setMessage(""); setError("");
@@ -142,6 +152,7 @@ export default function AdminPanel({ authenticated }) {
             perform(async () => {
               const { id, version, ...record } = editing;
               if (record.projectTechnologies) record.projectTechnologies = record.projectTechnologies.map((value) => value.trim()).filter(Boolean);
+              if (collection === "featured_work") record.technologies = record.technologies.map((value) => value.trim()).filter(Boolean);
               const result = await request(`/api/admin/content/${collection}`, id ? "PUT" : "POST", { ...(id ? { id, version } : {}), record });
               setRecords(result.records); setEditing(null); setMessage("Saved. Your public pages will show the updated content.");
             });
@@ -156,7 +167,17 @@ export default function AdminPanel({ authenticated }) {
                   setMessage("Image uploaded. Save changes to publish it.");
                 });
                 return url;
-              }} /> : config.fields.map(([field, label, type]) => field === "projectImage" ? <ImageField key={field} value={editing[field]} disabled={busy}
+              }} /> : config.fields.map(([field, label, type]) => type === "project" ? <div key={field}>
+                <label className="block text-sm font-medium">{label}
+                  <select className={`${inputClass} mt-1`} value={editing[field] ?? ""} onChange={(event) => setEditing({ ...editing, [field]: event.target.value ? Number(event.target.value) : null })}>
+                    <option value="">Standalone entry (no project)</option>
+                    {projects.map((project) => <option key={project.id} value={project.id}>{project.projectName}{!project.showInProjects ? " (hidden from project list)" : ""}</option>)}
+                  </select>
+                </label>
+                <p className="text-xs text-slate-500 mt-2">Select a project to inherit its name, description, image, technologies and links. Leave overrides blank to keep them in sync. Featuring a hidden project makes its selected details public here.</p>
+                {selectedProject && <div className="mt-3 flex gap-3 items-center rounded-lg border border-slate-200 p-3"><ImagePreview key={selectedProject.projectImage} src={selectedProject.projectImage} alt={selectedProject.projectName} thumbnail /><div className="min-w-0"><p className="font-semibold break-words">{selectedProject.projectName}</p><p className="text-xs text-slate-500">{selectedProject.projectType} · {selectedProject.projectTechnologies.join(", ")}</p></div></div>}
+              </div> : field === "evidence" ? <FeaturedWorkEvidence key={field} value={editing[field]} inputClass={inputClass}
+                onChange={(value) => setEditing((current) => ({ ...current, [field]: value }))} /> : field === "projectImage" ? <ImageField key={field} value={editing[field]} disabled={busy}
                 onChange={(value) => setEditing((current) => ({ ...current, [field]: value }))}
                 onUpload={(file) => perform(async () => {
                   const uploaded = await request("/api/admin/images", "POST", file);
@@ -174,7 +195,7 @@ export default function AdminPanel({ authenticated }) {
                 <button className={buttonClass} type="submit">{busy ? "Saving…" : "Save changes"}</button>
                 <button type="button" className="rounded-lg border border-slate-300 px-4 py-2" onClick={() => { if (window.confirm("Discard unsaved edits?")) setEditing(null); }}>Cancel</button>
                 {editing.id && <button type="button" className="rounded-lg px-4 py-2 text-red-700 hover:bg-red-50 ml-auto" onClick={() => {
-                  if (!window.confirm(`Delete “${editing[config.titleField]}”? This cannot be undone.`)) return;
+                  if (!window.confirm(`Delete “${recordTitle(editing)}”? ${collection === "projects" ? "Linked Featured Work entries will also be removed. " : ""}This cannot be undone.`)) return;
                   perform(async () => { const result = await request(`/api/admin/content/${collection}`, "DELETE", { id: editing.id, version: editing.version }); setRecords(result.records); setEditing(null); setMessage("Entry deleted."); });
                 }}>Delete</button>}
               </div>

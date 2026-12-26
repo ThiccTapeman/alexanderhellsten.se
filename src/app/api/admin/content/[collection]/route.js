@@ -45,6 +45,7 @@ async function mutate(request, context, method) {
     }
     if (!changed) throw new HttpError(409, "This entry changed in another session. Reload the list before editing again.");
     revalidateTag(`content:${name}`, { expire: 0 });
+    if (name === "projects") revalidateTag("content:featured_work", { expire: 0 });
     return adminJson({ records: await store.list(name) });
   } catch (error) { return adminError(error); }
 }

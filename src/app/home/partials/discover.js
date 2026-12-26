@@ -1,39 +1,28 @@
-/*
- *
- * Code was written by Alexander Hellstén
- * Github: https://github.com/ThiccTapeman
- * Project Github: https://github.com/ThiccTapeman/alexanderhellsten.se
- *
- */
+import DelayedLink from "@/components/DelayedLink";
 
-import { ProfileLinkCard } from "@/components/ProfileLinkCard";
-import { FileText, Briefcase, Mail } from "lucide-react";
+const Pages = [
+  { title: "Projects", description: "View my latest projects and designs", href: "/projects" },
+  { title: "Resumé", description: "Explore my background and experience", href: "/resume" },
+  { title: "Contact", description: "Ways to get in touch with me", href: "/contact" },
+];
 
 export default function Discover() {
   return (
-    <section className="p-4 bg-white min-h-max">
-      <div className="container mx-auto pt-20 pb-20">
-        <h1 className="text-5xl text-black font-bold mb-4">Explore My Work</h1>
-        <p className="text-lg text-black mb-8">
-          Discover the projects I&apos;ve worked on, showcasing my skills and
-          creativity.
-        </p>
-        <div className="flex flex-col gap-4 lg:flex-row">
-          <ProfileLinkCard
-            title="Projects"
-            href="/projects"
-            description="View my latest projects and designs"
-            icon={Briefcase}></ProfileLinkCard>
-          <ProfileLinkCard
-            title="Resumé"
-            href="/resume"
-            description="Explore my background, skills, and experience"
-            icon={FileText}></ProfileLinkCard>
-          <ProfileLinkCard
-            title="Contact"
-            href="/contact"
-            description="Ways of contacting me"
-            icon={Mail}></ProfileLinkCard>
+    <section id="discover" className="bg-white text-black px-4">
+      <div className="container mx-auto max-w-5xl py-12 md:py-16">
+        <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight pb-4 border-b border-black">
+          Explore my work<span className="text-orange-500">.</span>
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-8 pt-6">
+          {Pages.map(({ title, description, href }) => (
+            <DelayedLink
+              key={href}
+              href={href}
+              className="flex flex-col gap-1 border-b border-gray-200 pb-5 group">
+              <h3 className="text-xl font-bold group-hover:text-orange-600">{title}</h3>
+              <p className="text-gray-600 text-sm">{description}</p>
+            </DelayedLink>
+          ))}
         </div>
       </div>
     </section>

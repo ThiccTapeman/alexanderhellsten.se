@@ -25,6 +25,7 @@ export function adminJson(data, status = 200, extraHeaders = {}) {
 export function adminError(error) {
   if (error instanceof HttpError) return adminJson({ error: error.message }, error.status, error.status === 429 ? { "Retry-After": String(error.retryAfter || 60) } : {});
   if (error instanceof ZodError) return adminJson({ error: error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ") }, 400);
+  if (error?.code === "23503" && error.constraint === "featured_work_project_fkey") return adminJson({ error: "That project no longer exists. Reload the list and choose another project." }, 400);
   // Do not expose SQL, credentials, request bodies, or connection strings.
   console.error("Admin operation failed", { type: error?.name });
   return adminJson({ error: "The operation could not be completed. Check the database configuration and try again." }, 503);

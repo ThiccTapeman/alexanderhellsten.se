@@ -18,7 +18,7 @@ before(async () => {
 after(async () => { await db?.close(); });
 
 test("migrations preserve all original content and do not reset later edits", async () => {
-  for (const [name, count] of Object.entries({ projects: 6, education: 2, experiences: 2, technologies: 23 })) {
+  for (const [name, count] of Object.entries({ projects: 6, featured_work: 2, education: 2, experiences: 2, technologies: 23 })) {
     const records = await content.list(name);
     assert.equal(records.length, count);
     for (const { id, version, ...record } of records) {

@@ -1,20 +1,12 @@
-/*
- *
- * Code was written by Alexander Hellstén
- * Github: https://github.com/ThiccTapeman
- * Project Github: https://github.com/ThiccTapeman/alexanderhellsten.se
- *
- */
-
 import Logo from "./Logo";
 import { Copyright } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="bg-white text-black p-4  h-40 border-t-1 border-gray-200">
-      <div className="flex justify-between items-center gap-4 h-full container mx-auto">
+    <footer className="bg-black text-white p-4 border-t border-neutral-700">
+      <div className="container max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-4 py-8">
         <Logo></Logo>
-        <p className="flex gap-2 items-center">
+        <p className="flex gap-2 items-center text-sm text-gray-300">
           <Copyright size={15}></Copyright> {new Date().getFullYear()} My
           Portfolio
         </p>

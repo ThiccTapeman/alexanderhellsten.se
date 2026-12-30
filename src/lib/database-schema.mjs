@@ -1,5 +1,4 @@
-// Update this contract when adding a migration. A test compares it with the SQL
-// directory so a new migration cannot silently be skipped by runtime startup.
+// Keep this list in sync with db/migrations so startup detects pending migrations.
 export const requiredMigrations = ["001-schema.sql", "002-original-content.sql", "003-images.sql", "004-project-details.sql", "005-featured-work.sql"];
 export const requiredTables = [
   "schema_migrations", "projects", "education", "experiences", "nonprofit",

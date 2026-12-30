@@ -15,7 +15,7 @@ import Link from "next/link";
 
 const FILE_EXT = /\.(pdf|docx?|xlsx?|csv|zip|png|jpe?g|gif|mp4|mp3)$/i;
 
-// Gives a delay to make the transition between pages more seemless
+/** Only delay plain clicks that change the current page. */
 export default function DelayedLink({
   href,
   children,
@@ -25,44 +25,42 @@ export default function DelayedLink({
   target,
   rel,
   closeMenu,
+  "aria-current": current,
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const { show } = useLoading();
 
-  const isFile = FILE_EXT.test(href) || download;
+  const nativeLink = download || FILE_EXT.test(href) || /^(?:[a-z]+:|\/\/)/i.test(href);
 
-  function onClick(e) {
-    e.preventDefault();
+  function onClick(event) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (target && target !== "_self") return;
 
-    if (pathname == href) return;
+    closeMenu?.();
+    if (nativeLink || delay <= 0) return;
+    if (event.currentTarget.pathname === pathname) {
+      if (href === pathname) event.preventDefault();
+      return;
+    }
 
-    // If theres a menu to close when clicking the link. Close it.
-    if (typeof closeMenu === "function") closeMenu();
+    event.preventDefault();
     show();
-
-    // Reroutes after the delay
     setTimeout(() => router.push(href), delay);
   }
 
-  // Delay, return an "a" element with the delay functionallity, if it's refering to a file, make it downloadable.
-  if (delay > 0 || isFile) {
+  if (nativeLink || delay > 0) {
     return (
-      <a
-        href={href}
-        className={className}
-        onClick={isFile ? null : onClick}
-        download={download && isFile ? true : false}
-        target={target}
-        rel={rel}>
+      <a aria-current={current} href={href} className={className} onClick={onClick}
+        download={download} target={target} rel={rel}>
         {children}
       </a>
     );
   }
 
-  // No delay, just return a normal Link tag
   return (
-    <Link href={href} className={className} target={target} rel={rel}>
+    <Link aria-current={current} href={href} className={className} onClick={onClick} target={target} rel={rel}>
       {children}
     </Link>
   );

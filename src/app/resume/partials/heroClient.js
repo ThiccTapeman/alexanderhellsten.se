@@ -11,7 +11,7 @@
 import ActionButton from "@/components/ActionButton";
 import TagSlider from "@/components/TagSlider";
 import TechnologyTag from "@/components/TechnologyTag";
-import { Download, Mail, Phone, MapPinned, Globe } from "lucide-react";
+import { Printer, Mail, Phone, MapPinned, Globe } from "lucide-react";
 
 
 export default function Hero({
@@ -22,28 +22,32 @@ export default function Hero({
   showContactActions = false,
 }) {
   return (
-    <section className="bg-black h-max w-full p-4">
-      <div className={"container mx-auto text-white flex flex-col items-between justify-center h-full mb-10 lg:mb-10 " + (showContactInfo ? "mt-20" : "mt-40")}>
+    <section className={showDownload ? "hero" : "bg-black h-max w-full p-4"}>
+      <div className={showDownload ? "wrap" : "container mx-auto text-white flex flex-col items-between justify-center h-full mb-10 lg:mb-10 " + (showContactInfo ? "mt-20" : "mt-40")}>
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between">
-          <div className="w-full lg:w-2/3">
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold w-max">
+          <div className={showDownload ? "min-w-0" : "w-full lg:w-2/3"}>
+            {showDownload && <div className="eyebrow">Résumé</div>}
+            <h1 className={showDownload ? "" : "text-3xl md:text-4xl lg:text-5xl font-bold w-max"}>
               Alexander Hellstén
             </h1>
-            <p className="mt-1 text-lg md:text-xl text-gray-400 w-max lg:w-full">
+            <div className="mt-1 text-lg md:text-xl text-gray-300">
               Full Stack Developer
-            </p>
+            </div>
             <p className="mt-5 text-md md:text-lg lg:w-full">
               Self-taught developer with 5+ years of experience building innovative web applications and digital solutions. Specialized in modern JavaScript frameworks, Unity development, and user-centered design.
             </p>
             {showDownload && (
-              <div className="mt-10 flex gap-4">
-                <ActionButton href="#Download">
-                  <Download size={20}></Download>Download Resumé
-                </ActionButton>
-                <ActionButton href="/contact" secondaryInverted>
-                  <Mail size={20}></Mail>Contact Me
-                </ActionButton>
-              </div>
+              <>
+                <div className="mt-4 text-sm text-neutral-300">
+                  <a className="hover:underline" href="mailto:alexanderhellsten7@gmail.com">alexanderhellsten7@gmail.com</a>
+                  {" · "}Södermanland, Sweden
+                </div>
+                <div className="actions">
+                  <button className="btn" onClick={() => window.print()}><Printer size={17} />Print / Save PDF</button>
+                  <a className="btn line" href="/contact"><Mail size={17} />Contact me</a>
+                  <a className="out" href="/_Alexander_Hellsten_Resume.pdf" download>Download résumé</a>
+                </div>
+              </>
             )}
             {!showDownload && showContactActions && (
               <div className="mt-10 flex gap-4">
@@ -88,14 +92,15 @@ export default function Hero({
             </aside>
           )}
         </div>
-        <div className="flex flex-col w-full mt-10 lg:w-1/3">
-          <h2 className="mb-2 text-xl">Technologies I&apos;ve worked with:</h2>
+        <div className="w-full mt-8">
+          <div className="mb-2 font-bold">Technologies I&apos;ve worked with:</div>
         </div>
-        <TagSlider
-          content={technologies}
-          as={TechnologyTag}
-          listView={listView}
-        ></TagSlider>
+        <div className={showDownload ? "print:hidden" : ""}>
+          <TagSlider content={technologies} as={TechnologyTag} listView={listView} />
+        </div>
+        {showDownload && (
+          <div className="hidden print:block">{technologies.map((tech) => tech.title).join(", ")}</div>
+        )}
       </div>
     </section>
   );

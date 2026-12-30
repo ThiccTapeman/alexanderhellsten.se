@@ -14,10 +14,8 @@ export const revalidate = 43200;
 import Experiences from "./partials/experiences";
 import Hero from "./partials/hero";
 
-import Skills from "./partials/skills";
 import Contact from "./partials/readytowork";
 import Nonprofit from "./partials/nonprofit";
-import ProjectList from "../projects/partials/projectList";
 
 export const metadata = {
   title: "Résumé | Alexander Hellstén",
@@ -30,12 +28,12 @@ export const metadata = {
 
 export default function Resume() {
   return (
-    <>
+    <main className="portfolio resume">
       <Hero></Hero>
-      <Experiences></Experiences>
-      <Nonprofit inverted></Nonprofit>
+      <Nonprofit />
+      <Experiences inverted />
       <Education></Education>
       <Contact></Contact>
-    </>
+    </main>
   );
 }

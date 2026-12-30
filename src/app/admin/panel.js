@@ -38,9 +38,12 @@ export default function AdminPanel({ authenticated }) {
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(0);
   const config = collections[collection];
-  const selectedProject = collection === "featured_work" ? projects.find((project) => project.id === editing?.projectId) : null;
+  const projectsById = new Map(projects.map((project) => [project.id, project]));
+  const selectedProject = projectsById.get(editing?.projectId);
+
+
   function recordTitle(record) {
-    if (collection === "featured_work") return record.title || projects.find((project) => project.id === record.projectId)?.projectName || "Untitled entry";
+    if (collection === "featured_work") return record.title || projectsById.get(record.projectId)?.projectName || "Untitled entry";
     return record[config.titleField];
   }
 
@@ -69,7 +72,7 @@ export default function AdminPanel({ authenticated }) {
 
   async function perform(action) {
     setBusy(true); setError(""); setMessage("");
-    try { await action(); }
+    try { return await action(); }
     catch (failure) {
       setError(failure.message);
       if (failure.status === 401 && signedIn) { setSignedIn(false); setEditing(null); setRecords([]); }
@@ -79,7 +82,100 @@ export default function AdminPanel({ authenticated }) {
   function changeCollection(name) {
     if (name === collection) return;
     if (editing && !window.confirm("Discard unsaved edits?")) return;
-    setEditing(null); setMessage(""); setError(""); setRecords([]); setLoading(true); setCollection(name);
+
+    setEditing(null);
+    setMessage("");
+    setError("");
+    setRecords([]);
+    setProjects([]);
+    setLoading(true);
+    setCollection(name);
+  }
+
+  function uploadImage(file) {
+    return perform(async () => {
+      const image = await request("/api/admin/images", "POST", file);
+      setMessage("Image uploaded. Save changes to publish it.");
+      return image.url;
+    });
+  }
+
+  function saveEntry(event) {
+    event.preventDefault();
+    const { id, version, ...record } = editing;
+    for (const [field, , type] of config.fields) {
+      if (type !== "list") continue;
+      record[field] = record[field].map((value) => value.trim()).filter(Boolean);
+    }
+
+    perform(async () => {
+      const data = id ? { id, version, record } : { record };
+      const result = await request(`/api/admin/content/${collection}`, id ? "PUT" : "POST", data);
+      setRecords(result.records);
+      setEditing(null);
+      setMessage("Saved. Your public pages will show the updated content.");
+    });
+  }
+
+  function renderField([field, label, type]) {
+    const value = editing[field];
+    const className = inputClass + " mt-1";
+
+    function update(next) {
+      setEditing((current) => ({ ...current, [field]: next }));
+    }
+
+    if (type === "project") {
+      return <div key={field}>
+        <label className="block text-sm font-medium">{label}
+          <select className={className} value={value ?? ""}
+            onChange={(event) => update(event.target.value ? Number(event.target.value) : null)}>
+            <option value="">Standalone entry (no project)</option>
+            {projects.map((project) => <option key={project.id} value={project.id}>
+              {project.projectName}{!project.showInProjects ? " (hidden from project list)" : ""}
+            </option>)}
+          </select>
+        </label>
+        <p className="text-xs text-slate-500 mt-2">Select a project to inherit its name, description, image, technologies and links. Leave overrides blank to keep them in sync. Featuring a hidden project makes its selected details public here.</p>
+        {selectedProject && <div className="mt-3 flex gap-3 items-center rounded-lg border border-slate-200 p-3"><ImagePreview key={selectedProject.projectImage} src={selectedProject.projectImage} alt={selectedProject.projectName} thumbnail /><div className="min-w-0"><p className="font-semibold break-words">{selectedProject.projectName}</p><p className="text-xs text-slate-500">{selectedProject.projectType} · {selectedProject.projectTechnologies.join(", ")}</p></div></div>}
+      </div>;
+    }
+
+    if (field === "evidence") {
+      return <FeaturedWorkEvidence key={field} value={value} inputClass={inputClass} onChange={update} />;
+    }
+
+    if (field === "projectImage") {
+      return <ImageField key={field} value={value} disabled={busy} onChange={update} onUpload={uploadImage} />;
+    }
+
+    if (type === "checkbox") {
+      return <label key={field} className="block text-sm font-medium flex items-center gap-3">
+        <input type="checkbox" checked={value} onChange={(event) => update(event.target.checked)} className="h-5 w-5" />
+        {label}
+      </label>;
+    }
+
+    let input;
+    if (type === "textarea" || type === "list") {
+      const list = type === "list";
+      input = <textarea rows={list ? 4 : 5} className={className} value={list ? value.join("\n") : value}
+        onChange={(event) => update(list ? event.target.value.split("\n") : event.target.value)} />;
+    } else if (type === "color" || type === "textColor") {
+      const colors = type === "color" ? backgroundColors : textColors;
+      input = <select className={className} value={value} onChange={(event) => update(event.target.value)}>
+        {colors.map((color) => <option key={color} value={color}>
+          {color.replace(/^(bg|text)-/, "").replaceAll("-", " ")}
+        </option>)}
+      </select>;
+    } else if (type === "number") {
+      input = <input type="number" className={className} value={value ?? ""} min={0} max={100}
+        onChange={(event) => update(event.target.value === "" ? null : Number(event.target.value))} />;
+    } else {
+      input = <input type={type} className={className} value={value ?? ""} onChange={(event) => update(event.target.value)} />;
+    }
+
+    return <label key={field} className="block text-sm font-medium">{label}{input}</label>;
   }
 
   if (!signedIn) return <main className="min-h-screen bg-black flex items-center justify-center px-4 py-16">
@@ -147,49 +243,12 @@ export default function AdminPanel({ authenticated }) {
           </ul>}
         </section>
         <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
-          {!editing ? <div className="py-16 text-center text-slate-500"><h2 className="text-xl font-semibold text-slate-900 mb-2">Make it yours</h2><p>Select an entry to edit, or add something new.</p></div> : <form onSubmit={(event) => {
-            event.preventDefault();
-            perform(async () => {
-              const { id, version, ...record } = editing;
-              if (record.projectTechnologies) record.projectTechnologies = record.projectTechnologies.map((value) => value.trim()).filter(Boolean);
-              if (collection === "featured_work") record.technologies = record.technologies.map((value) => value.trim()).filter(Boolean);
-              const result = await request(`/api/admin/content/${collection}`, id ? "PUT" : "POST", { ...(id ? { id, version } : {}), record });
-              setRecords(result.records); setEditing(null); setMessage("Saved. Your public pages will show the updated content.");
-            });
-          }}>
+          {!editing ? <div className="py-16 text-center text-slate-500"><h2 className="text-xl font-semibold text-slate-900 mb-2">Make it yours</h2><p>Select an entry to edit, or add something new.</p></div> : <form onSubmit={saveEntry}>
             <h2 className="text-xl font-bold mb-6">{editing.id ? "Edit entry" : "New entry"}</h2>
             <fieldset disabled={busy} className="space-y-5 disabled:opacity-60">
-              {collection === "projects" ? <ProjectEditor key={editing.id || "new"} project={editing} onChange={setEditing} disabled={busy} upload={async (file) => {
-                let url;
-                await perform(async () => {
-                  const uploaded = await request("/api/admin/images", "POST", file);
-                  url = uploaded.url;
-                  setMessage("Image uploaded. Save changes to publish it.");
-                });
-                return url;
-              }} /> : config.fields.map(([field, label, type]) => type === "project" ? <div key={field}>
-                <label className="block text-sm font-medium">{label}
-                  <select className={`${inputClass} mt-1`} value={editing[field] ?? ""} onChange={(event) => setEditing({ ...editing, [field]: event.target.value ? Number(event.target.value) : null })}>
-                    <option value="">Standalone entry (no project)</option>
-                    {projects.map((project) => <option key={project.id} value={project.id}>{project.projectName}{!project.showInProjects ? " (hidden from project list)" : ""}</option>)}
-                  </select>
-                </label>
-                <p className="text-xs text-slate-500 mt-2">Select a project to inherit its name, description, image, technologies and links. Leave overrides blank to keep them in sync. Featuring a hidden project makes its selected details public here.</p>
-                {selectedProject && <div className="mt-3 flex gap-3 items-center rounded-lg border border-slate-200 p-3"><ImagePreview key={selectedProject.projectImage} src={selectedProject.projectImage} alt={selectedProject.projectName} thumbnail /><div className="min-w-0"><p className="font-semibold break-words">{selectedProject.projectName}</p><p className="text-xs text-slate-500">{selectedProject.projectType} · {selectedProject.projectTechnologies.join(", ")}</p></div></div>}
-              </div> : field === "evidence" ? <FeaturedWorkEvidence key={field} value={editing[field]} inputClass={inputClass}
-                onChange={(value) => setEditing((current) => ({ ...current, [field]: value }))} /> : field === "projectImage" ? <ImageField key={field} value={editing[field]} disabled={busy}
-                onChange={(value) => setEditing((current) => ({ ...current, [field]: value }))}
-                onUpload={(file) => perform(async () => {
-                  const uploaded = await request("/api/admin/images", "POST", file);
-                  setEditing((current) => ({ ...current, [field]: uploaded.url }));
-                  setMessage("Image uploaded. Save changes to use it on the public project.");
-                })} /> : <label key={field} className={`block text-sm font-medium ${type === "checkbox" ? "flex items-center gap-3" : ""}`}>
-                {type === "checkbox" ? <><input type="checkbox" checked={editing[field]} onChange={(event) => setEditing({ ...editing, [field]: event.target.checked })} className="h-5 w-5" />{label}</> : <>{label}
-                  {type === "textarea" || type === "list" ? <textarea rows={type === "list" ? 4 : 5} className={`${inputClass} mt-1`} value={type === "list" ? editing[field].join("\n") : editing[field]} onChange={(event) => setEditing({ ...editing, [field]: type === "list" ? event.target.value.split("\n") : event.target.value })} />
-                    : type === "color" || type === "textColor" ? <select className={`${inputClass} mt-1`} value={editing[field]} onChange={(event) => setEditing({ ...editing, [field]: event.target.value })}>{(type === "color" ? backgroundColors : textColors).map((color) => <option key={color} value={color}>{color.replace(/^(bg|text)-/, "").replaceAll("-", " ")}</option>)}</select>
-                      : <input type={type} className={`${inputClass} mt-1`} value={editing[field] ?? ""} min={type === "number" ? 0 : undefined} max={type === "number" ? 100 : undefined} onChange={(event) => setEditing({ ...editing, [field]: type === "number" ? event.target.value === "" ? null : Number(event.target.value) : event.target.value })} />}
-                </>}
-              </label>)}
+              {collection === "projects"
+                ? <ProjectEditor key={editing.id || "new"} project={editing} onChange={setEditing} disabled={busy} upload={uploadImage} />
+                : config.fields.map(renderField)}
               {collection !== "projects" && <label className="block text-sm font-medium">Display order (lower numbers first)<input type="number" min="0" max="100000" required className={`${inputClass} mt-1`} value={editing.position} onChange={(event) => setEditing({ ...editing, position: Number(event.target.value) })} /></label>}
               <div className="flex flex-wrap gap-3 pt-4">
                 <button className={buttonClass} type="submit">{busy ? "Saving…" : "Save changes"}</button>

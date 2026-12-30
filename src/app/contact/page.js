@@ -8,7 +8,6 @@
 
 // "/contact"
 
-import ContactCards from "./partials/contactCards";
 import Hero from "./partials/hero";
 import Contact from "./partials/contact";
 
@@ -23,10 +22,9 @@ export const metadata = {
 
 export default function ContactPage() {
   return (
-    <>
+    <main className="portfolio contact">
       <Hero></Hero>
-      <ContactCards></ContactCards>
       <Contact></Contact>
-    </>
+    </main>
   );
 }

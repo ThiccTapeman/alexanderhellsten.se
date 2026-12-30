@@ -23,7 +23,7 @@ function Group({ title, hint, children }) {
 
 function PictureEditor({ picture, onChange, upload, disabled }) {
   return <div className="space-y-4 rounded-xl bg-slate-50 p-4">
-    <ImageField value={picture.src} disabled={disabled} onChange={(src) => onChange({ ...picture, src })} onUpload={async (file) => { const url = await upload(file); if (url) onChange({ ...picture, src: url }); }} />
+    <ImageField value={picture.src} disabled={disabled} onChange={(src) => onChange({ ...picture, src })} onUpload={upload} />
     <Field label="Image description (alt text)" hint="Describe what the image shows for visitors using screen readers." value={picture.alt} onChange={(alt) => onChange({ ...picture, alt })} required maxLength={300} />
     <Field label="Caption (optional)" hint="A short explanation displayed below the image." value={picture.caption} onChange={(caption) => onChange({ ...picture, caption })} maxLength={300} />
   </div>;
@@ -61,7 +61,7 @@ function SectionEditor({ section, onChange, upload, disabled }) {
     {section.type === "video" && <>
       <Field label="Video URL" hint="A direct HTTPS link to an MP4 or WebM file, rather than a YouTube page. Videos load only when played." value={section.src} onChange={(value) => update("src", value)} type="url" required maxLength={2048} />
       <Field label="English captions URL (optional)" hint="For videos with speech, provide a HTTPS WebVTT (.vtt) caption file. The media host must allow cross-origin requests." value={section.captions} onChange={(value) => update("captions", value)} type="url" maxLength={2048} />
-      <ImageField value={section.poster} disabled={disabled} onChange={(value) => update("poster", value)} onUpload={async (file) => { const url = await upload(file); if (url) update("poster", url); }} />
+      <ImageField value={section.poster} disabled={disabled} onChange={(value) => update("poster", value)} onUpload={upload} />
       <p className="text-xs text-slate-500">This optional image is the video poster shown before playback.</p>
       <Field label="Transcript / visual description" hint="Include spoken content and describe important visual actions so everyone can follow the demonstration." value={section.transcript} onChange={(value) => update("transcript", value)} multiline required maxLength={10000} />
     </>}
@@ -90,7 +90,7 @@ export default function ProjectEditor({ project, onChange, upload, disabled }) {
       <label className="flex items-start gap-3 rounded-xl bg-yellow-50 p-4"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={project.independent} onChange={(event) => update("independent", event.target.checked)} /><span><span className="block font-semibold">Independent project</span><span className="text-sm text-slate-600">Include this project in Independent Projects on the résumé and its print versions.</span></span></label>
     </Group>
     <Group title="Cover & links" hint="The cover appears on the existing card and detail page. External links keep their current behavior.">
-      <ImageField value={project.projectImage} disabled={disabled} onChange={(value) => update("projectImage", value)} onUpload={async (file) => { const url = await upload(file); if (url) update("projectImage", url); }} />
+      <ImageField value={project.projectImage} disabled={disabled} onChange={(value) => update("projectImage", value)} onUpload={upload} />
       <Field label="Project website" value={project.projectHomepage} type="url" onChange={(value) => update("projectHomepage", value)} maxLength={2048} />
       <Field label="GitHub repository" value={project.projectGithub} type="url" onChange={(value) => update("projectGithub", value)} maxLength={2048} />
     </Group>

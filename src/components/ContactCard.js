@@ -8,6 +8,7 @@
 
 "use client";
 
+import { Copy } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 
 export default function ContactCard({
@@ -21,7 +22,6 @@ export default function ContactCard({
   icon,
   ...props
 }) {
-  const Icon = icon;
   const [copied, setCopied] = useState(false);
   const timerRef = useRef(null);
 
@@ -54,30 +54,18 @@ export default function ContactCard({
   }, [copied]);
 
   return (
-    <a
-      className="group w-full border p-10 rounded-xl text-black hover:shadow-md hover:bg-black hover:text-white cursor-pointer  transition duration-200"
-      href={copy ? "#" : href}
-      onClick={handleClick}
-      {...props}>
-      <div className="flex justify-between">
-        <div className="flex gap-3 items-center">
-          {children}
-          <h2 className="text-2xl font-bold md:text-center">{title}</h2>
-        </div>
-        {copy ? (
-          copied ? (
-            <div className="p-1 rounded-full px-3 bg-black text-white group-hover:bg-white group-hover:text-black transition duration-200">
-              Copied
-            </div>
-          ) : (
-            ""
-          )
-        ) : (
-          ""
+    <div className="detail">
+      <span>{children}{title}</span>
+      <div className="flex items-center gap-3">
+        <a href={href} {...props}>{value}</a>
+        {copy && (
+          <button onClick={handleClick} aria-label="Copy phone number" className="p-2">
+            <Copy size={16} />
+          </button>
         )}
+        <span role="status">{copied && "Copied"}</span>
       </div>
-      <p className="mb-3">{value}</p>
-      <p className="text-lg">{description}</p>
-    </a>
+      {description && <p>{description}</p>}
+    </div>
   );
 }

@@ -32,7 +32,12 @@ export default function ImageField({ value, onChange, onUpload, disabled }) {
           if (!IMAGE_TYPES.includes(file.type)) { setError("Choose a JPEG, PNG, or WebP image."); return; }
           if (!file.size || file.size > MAX_IMAGE_BYTES) { setError("Choose an image smaller than 4 MB."); return; }
           setPreview(URL.createObjectURL(file));
-          try { await onUpload(file); } finally { setPreview(""); }
+          try {
+            const url = await onUpload(file);
+            if (url) onChange(url);
+          } finally {
+            setPreview("");
+          }
         }} />
     </label>
     <p className="text-xs text-slate-500">JPEG, PNG, or WebP · Up to 4 MB and 20 megapixels. Save the project after uploading to publish the change.</p>

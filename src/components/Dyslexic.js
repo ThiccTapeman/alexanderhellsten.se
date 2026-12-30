@@ -1,24 +1,34 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
-// Create context
 const DyslexicContext = createContext();
 
-// Provider component
 export function DyslexicProvider({ children }) {
   const [dyslexic, setDyslexic] = useState(false);
 
-  // Toggle function
-  const toggleDyslexic = () => setDyslexic((prev) => !prev);
-
-  // Add/remove class on body
-  React.useEffect(() => {
-    if (dyslexic) {
-      document.body.classList.add("font-dyslexic");
-    } else {
-      document.body.classList.remove("font-dyslexic");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("openDyslexic") !== "true") return;
+      const frame = requestAnimationFrame(() => setDyslexic(true));
+      return () => cancelAnimationFrame(frame);
+    } catch {
+      // Storage can be disabled.
     }
+  }, []);
+
+  function toggleDyslexic() {
+    setDyslexic(!dyslexic);
+    try {
+      localStorage.setItem("openDyslexic", String(!dyslexic));
+    } catch {
+      // Keep the choice for this visit.
+    }
+  }
+
+  useEffect(() => {
+    document.body.classList.toggle("font-dyslexic", dyslexic);
+    return () => document.body.classList.remove("font-dyslexic");
   }, [dyslexic]);
 
   return (
@@ -28,19 +38,21 @@ export function DyslexicProvider({ children }) {
   );
 }
 
-// Custom hook for consuming context
 export function useDyslexic() {
   return useContext(DyslexicContext);
 }
 
-// Example toggle button (put this in your header)
 export function DyslexicToggleButton() {
   const { dyslexic, toggleDyslexic } = useDyslexic();
   return (
     <button
+      aria-pressed={dyslexic}
       onClick={toggleDyslexic}
-      className="text-xs sm:text-base flex items-center gap-2 font-semibold rounded transition duration-200 cursor-pointer bg-yellow-300 text-black hover:bg-amber-500 hover:text-white px-8 py-3 w-max mx-auto">
-      {dyslexic ? "Disable Dyslexic Font" : "Enable Dyslexic Font"}
+      className="fontToggle">
+      <strong aria-hidden="true">Aa</strong>
+      OpenDyslexic font
+      <span className="switch" aria-hidden="true" />
+      <span className="sr-only">This website uses the OpenDyslexic font to improve readability for dyslexic users.</span>
     </button>
   );
 }

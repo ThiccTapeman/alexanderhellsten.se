@@ -8,44 +8,46 @@
 
 import ContactForm from "@/components/ContactForm";
 import SocialButtons from "@/components/SocialButtons";
-import { cookies } from "next/headers";
+import ContactCards from "./contactCards";
 
 export default function Contact() {
   return (
-    <section className="p-4 w-full bg-black">
-      <div className="container mx-auto">
-        <div className="flex w-full gap-20 mt-10 mb-10 flex-col lg:flex-row">
-          <div className="w-full">
-            <h2 className="text-4xl font-bold mb-3">Send Me A Message</h2>
-            <p className="text-gray-300">
+    <>
+      <section>
+        <div className="wrap pad contactGrid">
+          <div>
+            <h2>Contact details</h2>
+            <ContactCards />
+            <div className="actions"><SocialButtons /></div>
+          </div>
+          <div>
+            <h2>Send me a message</h2>
+            <p>
               Fill out the form below and I&apos;ll get back to you as soon as
               possible. I&apos;m excited to learn about your project and discuss
               how we can work together.
             </p>
-            <ContactForm></ContactForm>
-          </div>
-          <div className="w-full">
-            <h2 className="text-2xl font-bold mb-4">Other ways to connect</h2>
-            <div className="w-full rounded-lg bg-zinc-900 p-15 border border-zinc-800 text-base px-5 mb-15">
-              <ul className="list-disc pl-5">
-                <li className="mb-1">Available for freelance projects</li>
-                <li className="mb-1">Open for full-time opportunities</li>
-                <li className="mb-1">Happy to discuss collaborations</li>
-              </ul>
-              <ul className="list-disc pl-5 mt-10">
-                <li className="mb-1">Email: Within 24 hours</li>
-                <li className="mb-1">
-                  Phone: Buisness hours{" "}
-                  <span className="text-xs text-gray-300">(9AM - 6PM CET)</span>
-                </li>
-                <li className="mb-1">Social media: Within 48 hours</li>
-              </ul>
-            </div>
-            <h2 className="text-xl font-bold">Follow Me</h2>
-            <SocialButtons additionalClasses={"justify-start"}></SocialButtons>
+            <ContactForm />
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+      <section className="dark">
+        <div className="wrap pad">
+          <h2>Other ways to connect</h2>
+          <div className="about mt-6 text-neutral-300 leading-8">
+            <ul>
+              <li>Available for freelance projects</li>
+              <li>Open for full-time opportunities</li>
+              <li>Happy to discuss collaborations</li>
+            </ul>
+            <ul>
+              <li>Email: Within 24 hours</li>
+              <li>Phone: Business hours (9AM - 6PM CET)</li>
+              <li>Social media: Within 48 hours</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

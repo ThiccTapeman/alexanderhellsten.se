@@ -7,7 +7,24 @@ const DyslexicContext = createContext();
 export function DyslexicProvider({ children }) {
   const [dyslexic, setDyslexic] = useState(false);
 
-  const toggleDyslexic = () => setDyslexic((prev) => !prev);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("openDyslexic") !== "true") return;
+      const frame = requestAnimationFrame(() => setDyslexic(true));
+      return () => cancelAnimationFrame(frame);
+    } catch {
+      // Storage can be disabled.
+    }
+  }, []);
+
+  function toggleDyslexic() {
+    setDyslexic(!dyslexic);
+    try {
+      localStorage.setItem("openDyslexic", String(!dyslexic));
+    } catch {
+      // Keep the choice for this visit.
+    }
+  }
 
   useEffect(() => {
     document.body.classList.toggle("font-dyslexic", dyslexic);
@@ -31,8 +48,11 @@ export function DyslexicToggleButton() {
     <button
       aria-pressed={dyslexic}
       onClick={toggleDyslexic}
-      className="text-xs sm:text-base flex items-center gap-2 font-semibold rounded transition duration-200 cursor-pointer bg-yellow-300 text-black hover:bg-amber-500 hover:text-white px-8 py-3 w-max mx-auto">
-      {dyslexic ? "Disable Dyslexic Font" : "Enable Dyslexic Font"}
+      className="fontToggle">
+      <strong aria-hidden="true">Aa</strong>
+      OpenDyslexic font
+      <span className="switch" aria-hidden="true" />
+      <span className="sr-only">This website uses the OpenDyslexic font to improve readability for dyslexic users.</span>
     </button>
   );
 }

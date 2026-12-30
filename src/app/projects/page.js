@@ -15,14 +15,14 @@ export const revalidate = 43200;
 
 export default function Projects() {
   return (
-    <>
+    <main className="portfolio projects">
       <Hero></Hero>
       <section className="w-full bg-white text-black">
-        <div className="container mx-auto pt-2 pb-15">
+        <div className="wrap pad">
           <ProjectList></ProjectList>
         </div>
       </section>
-    </>
+    </main>
   );
 }
 

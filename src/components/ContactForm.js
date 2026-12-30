@@ -119,8 +119,6 @@ export default function ContactForm({ debug, initialRemainingMs = 0 }) {
     }
   };
 
-  const className =
-    "w-full border p-2 px-5 mt-10 rounded-lg border-zinc-800 resize-none";
   const secs = Math.floor((remainingMs / 1000) % 60);
   const mins = Math.floor(remainingMs / 1000 / 60);
 
@@ -132,6 +130,7 @@ export default function ContactForm({ debug, initialRemainingMs = 0 }) {
       <input
         type="text"
         name="website"
+        aria-hidden="true"
         autoComplete="off"
         tabIndex={-1}
         style={{ position: "absolute", left: "-9999px" }}
@@ -146,65 +145,38 @@ export default function ContactForm({ debug, initialRemainingMs = 0 }) {
         </p>
       )}
 
-      <div className="flex gap-3 flex-col md:flex-row opacity-100">
-        <input
-          name="name"
-          placeholder="Your full name"
-          value={form.name}
-          onChange={onChange}
-          required
-          className={className}
-          disabled={blocked}
-        />
-        <input
-          type="email"
-          name="email"
-          placeholder="your.email@example.com"
-          value={form.email}
-          onChange={onChange}
-          required
-          className={className}
-          disabled={blocked}
-        />
-      </div>
-
-      <input
-        name="subject"
-        placeholder="What is this about?"
-        value={form.subject}
-        onChange={onChange}
-        required
-        className={className}
-        disabled={blocked}
-      />
-      <textarea
-        name="message"
-        placeholder="Tell me about your project, timeline, budget, or any questions you have..."
-        value={form.message}
-        onChange={onChange}
-        required
-        rows={6}
-        className={className}
-        disabled={blocked}
-      />
-
-      <button
-        type="submit"
-        disabled={blocked || status === "loading" || !valid}
-        className={
-          "w-full bg-white text-black border transition duration-200 p-2 px-5 font-bold items-center justify-center gap-2 rounded-lg mt-10 flex disabled:bg-gray-500 " +
-          (blocked ? "" : "hover:bg-black hover:text-white")
-        }>
+      <label>
+        Your name
+        <input name="name" autoComplete="name" placeholder="Your full name"
+          value={form.name} onChange={onChange} required disabled={blocked} />
+      </label>
+      <label>
+        Email address
+        <input type="email" name="email" autoComplete="email" placeholder="your.email@example.com"
+          value={form.email} onChange={onChange} required disabled={blocked} />
+      </label>
+      <label>
+        Subject
+        <input name="subject" placeholder="What is this about?"
+          value={form.subject} onChange={onChange} required disabled={blocked} />
+      </label>
+      <label>
+        Message
+        <textarea name="message" rows={4}
+          placeholder="Tell me about your project, timeline, budget, or any questions you have..."
+          value={form.message} onChange={onChange} required disabled={blocked} />
+      </label>
+      <button type="submit" className="btn" disabled={blocked || status === "loading" || !valid}>
         {blocked
           ? `Wait ${mins}:${String(secs).padStart(2, "0")}`
           : status === "loading"
           ? "Sending..."
-          : "Send"}
+          : "Send message"}
         <Send size={20} />
       </button>
 
-      {status === "sent" && <p>Sent</p>}
-      {status === "error" && <p>{error || "Failed to send"}</p>}
+      {status === "sent" && <p role="status">Sent</p>}
+      {status === "error" && <p role="alert">{error || "Failed to send"}</p>}
     </form>
   );
 }

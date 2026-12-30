@@ -1,4 +1,4 @@
-import ActionButton from "@/components/ActionButton";
+import DelayedLink from "@/components/DelayedLink";
 import SocialButtons from "@/components/SocialButtons";
 
 const Skills = [
@@ -9,21 +9,21 @@ const Skills = [
 
 export default function AboutMe() {
   return (
-    <section id="about" className="scroll-mt-24 bg-black text-white px-4">
-      <div className="container mx-auto max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16 py-14 md:py-20">
+    <section id="about" className="dark">
+      <div className="wrap pad about">
         <div>
-          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-4">
-            A bit about me<span className="text-yellow-300">.</span>
-          </h2>
-          <p className="text-gray-300 leading-relaxed mb-6">
+          <h2>A bit about me</h2>
+          <p>
             I&apos;m a self-taught developer working across the frontend,
             backend and game development. I&apos;m looking for my first paid
             developer role and a team where I can contribute and keep learning.
           </p>
-          <ActionButton href="/contact" p="px-5 py-3">
-            Get in touch
-          </ActionButton>
-          <div className="mt-6"><SocialButtons /></div>
+          <div className="actions">
+            <DelayedLink href="/contact" className="btn">
+              Get in touch
+            </DelayedLink>
+            <SocialButtons />
+          </div>
         </div>
         <dl className="w-full">
           {Skills.map(({ title, skills }) => (

@@ -26,11 +26,11 @@ export const metadata = {
 
 export default function Home() {
   return (
-    <>
+    <main className="portfolio home">
       <Hero></Hero>
       <FeaturedWork></FeaturedWork>
       <AboutMe></AboutMe>
       <Discover></Discover>
-    </>
+    </main>
   );
 }

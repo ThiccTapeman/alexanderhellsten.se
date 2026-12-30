@@ -25,6 +25,7 @@ export default function DelayedLink({
   target,
   rel,
   closeMenu,
+  "aria-current": current,
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -51,7 +52,7 @@ export default function DelayedLink({
 
   if (nativeLink || delay > 0) {
     return (
-      <a href={href} className={className} onClick={onClick}
+      <a aria-current={current} href={href} className={className} onClick={onClick}
         download={download} target={target} rel={rel}>
         {children}
       </a>
@@ -59,7 +60,7 @@ export default function DelayedLink({
   }
 
   return (
-    <Link href={href} className={className} onClick={onClick} target={target} rel={rel}>
+    <Link aria-current={current} href={href} className={className} onClick={onClick} target={target} rel={rel}>
       {children}
     </Link>
   );

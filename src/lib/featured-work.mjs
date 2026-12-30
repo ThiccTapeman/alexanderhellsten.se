@@ -1,22 +1,30 @@
-// Resolve referenced projects at read time so edits in Projects are reflected
-// on the homepage without copying the project record.
+/** Blank fields follow the linked project. Standalone entries keep their own details. */
 export function featuredProjects(entries, projects) {
   const byId = new Map(projects.map((project) => [project.id, project]));
-  return entries.flatMap((entry) => {
+  const featured = [];
+
+  for (const entry of entries) {
     const project = byId.get(entry.projectId);
-    if (entry.projectId !== null && !project) return [];
-    return [{
+    if (entry.projectId !== null && !project) continue;
+
+    const website = entry.primaryUrl || project?.projectHomepage;
+    const repository = project?.projectGithub || "";
+    const technologies = entry.technologies.length ? entry.technologies : project?.projectTechnologies;
+
+    featured.push({
       ...entry,
       title: entry.title || project?.projectName || "",
       description: entry.description || project?.projectDescription || "",
       label: entry.label || project?.projectType || "",
-      technologies: entry.technologies.length ? entry.technologies : project?.projectTechnologies || [],
+      technologies: technologies || [],
       projectImage: entry.projectImage || project?.projectImage || "",
-      primaryUrl: entry.primaryUrl || project?.projectHomepage || project?.projectGithub || "",
-      primaryLabel: entry.primaryLabel || (entry.primaryUrl || project?.projectHomepage ? "Visit project" : "View repository"),
-      secondaryUrl: entry.secondaryUrl || (project?.projectHomepage ? project.projectGithub : "") || "",
+      primaryUrl: website || repository,
+      primaryLabel: entry.primaryLabel || (website ? "Visit project" : "View repository"),
+      secondaryUrl: entry.secondaryUrl || (project?.projectHomepage ? repository : ""),
       secondaryLabel: entry.secondaryLabel || "View code",
       articleUrl: project?.sections?.length ? `/projects/view/${project.id}` : "",
-    }];
-  });
+    });
+  }
+
+  return featured;
 }

@@ -2,6 +2,7 @@ import Image from "next/image";
 import ActionButton from "@/components/ActionButton";
 import DelayedLink from "@/components/DelayedLink";
 import { getContent } from "@/lib/content";
+import { skipImageOptimization } from "@/lib/image-config.mjs";
 import { featuredProjects } from "@/lib/featured-work.mjs";
 
 function Evidence({ label, title, url, status }) {
@@ -37,7 +38,7 @@ function Project({ project }) {
       <div className="min-w-0">
         {project.projectImage && <div className="bg-neutral-900 rounded overflow-hidden h-40 relative">
           <Image src={project.projectImage} alt={project.title} fill sizes="(min-width: 768px) 50vw, 100vw"
-            unoptimized={!project.projectImage.startsWith("/") || project.projectImage.startsWith("/uploads/")}
+            unoptimized={skipImageOptimization(project.projectImage)}
             className="object-contain" />
         </div>}
         {(project.highlight || project.highlightCaption) && <div className="flex flex-wrap gap-2 items-baseline mt-2">

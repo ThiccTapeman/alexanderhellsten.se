@@ -7,3 +7,8 @@ export function isImageUrl(value) {
   if (/^\/projectImages\/[a-zA-Z0-9_.-]+$/.test(value) || UPLOAD_PATH.test(value)) return true;
   try { return new URL(value).protocol === "https:"; } catch { return false; }
 }
+
+// Uploaded images have already been resized and converted to WebP.
+export function skipImageOptimization(src) {
+  return !src.startsWith("/") || src.startsWith("/uploads/");
+}

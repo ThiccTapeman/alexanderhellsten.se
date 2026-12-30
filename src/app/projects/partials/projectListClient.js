@@ -1,46 +1,31 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { trackEvent } from "@/lib/analytics";
-
-
+import { filterProjects } from "@/lib/project-list.mjs";
+import { skipImageOptimization } from "@/lib/image-config.mjs";
 import ActionButton from "@/components/ActionButton";
 import { Calendar, SquareArrowOutUpRight, Github } from "lucide-react";
 
 export default function ProjectList({ portfolioItems, technologies, showFilters = true, maxView = -1, showLinks = true, showDescription = true }) {
-  const [sortBy, setSortBy] = useState("date");
-  const [sortDir, setSortDir] = useState("desc");
   const [selectedTech, setSelectedTech] = useState(new Set());
   const [selectedType, setSelectedType] = useState("");
 
+  const techMap = new Map(technologies.map((tech) => [tech.title, tech]));
+  const projectTypes = [...new Set(portfolioItems.map((project) => project.projectType).filter(Boolean))].sort();
+  const allTech = [...new Set(portfolioItems.flatMap((project) => project.projectTechnologies))];
+  allTech.sort((a, b) => {
+    const aMain = Boolean(techMap.get(a)?.main);
+    const bMain = Boolean(techMap.get(b)?.main);
+    if (aMain !== bMain) return aMain ? -1 : 1;
+    return a.localeCompare(b);
+  });
 
-  const projectTypes = [...new Set(portfolioItems.map((p) => p.projectType).filter(Boolean))].sort();
-
-  const techMap = useMemo(() => {
-    const map = {};
-    technologies.forEach((t) => {
-      map[t.title] = { color: t.color, text: t.text, main: t.main };
-    });
-    return map;
-  }, [technologies]);
-
-  const allTech = useMemo(() => {
-    const set = new Set();
-    for (const item of portfolioItems) {
-      for (const t of item.projectTechnologies || []) {
-        const cleaned = String(t || "").trim();
-        if (cleaned) set.add(cleaned);
-      }
-    }
-    return Array.from(set).sort((a, b) => {
-      const aMain = techMap[a]?.main ? -1 : 1;
-      const bMain = techMap[b]?.main ? -1 : 1;
-      if (aMain !== bMain) return aMain - bMain;
-      return a.localeCompare(b);
-    });
-  }, [techMap, portfolioItems]);
+  function badgeColors(name) {
+    return techMap.get(name) || { color: "bg-gray-200", text: "text-black" };
+  }
 
   const toggleTech = (tech) => {
     trackEvent("project_filter", { filter: "technology", value: tech, enabled: !selectedTech.has(tech) });
@@ -58,58 +43,8 @@ export default function ProjectList({ portfolioItems, technologies, showFilters 
     setSelectedType("");
   };
 
-  const filteredAndSorted = useMemo(() => {
-    const activeFilters = showFilters ? selectedTech : new Set();
-    const hasFilter = activeFilters.size > 0;
-    const filtered = portfolioItems.filter((p) => {
-      if (showFilters && selectedType && p.projectType !== selectedType) return false;
-      if (!hasFilter) return true;
-      const techs = new Set(
-        (p.projectTechnologies || []).map((x) => String(x).trim())
-      );
-      for (const t of activeFilters) {
-        if (techs.has(t)) return true;
-      }
-      return false;
-    });
-    const toTime = (d) => {
-      if (!d) return NaN;
-      const raw = String(d).trim();
-      if (!raw) return NaN;
-      const normalizeMonth = (s) =>
-        s.replace(/\bSept\b/i, "Sep").replace(/\bJune\b/i, "Jun").replace(/\bJuly\b/i, "Jul");
-      const parseDate = (s) => {
-        const t = new Date(normalizeMonth(s)).getTime();
-        return Number.isFinite(t) ? t : NaN;
-      };
-      if (raw.includes("-")) {
-        const parts = raw.split("-").map((p) => p.trim());
-        const last = parts[parts.length - 1];
-        const withYear = /\b\d{4}\b/.test(last)
-          ? last
-          : `${last} ${raw.match(/\b\d{4}\b/)?.[0] || ""}`.trim();
-        const t = parseDate(withYear);
-        if (Number.isFinite(t)) return t;
-      }
-      return parseDate(raw);
-    };
-    return [...filtered].sort((a, b) => {
-      if (sortBy === "name") {
-        const cmp = String(a.projectName || "")
-          .toLowerCase()
-          .localeCompare(String(b.projectName || "").toLowerCase());
-        return sortDir === "asc" ? cmp : -cmp;
-      }
-      const cmp = toTime(a.projectDate) - toTime(b.projectDate);
-      return sortDir === "asc" ? cmp : -cmp;
-    });
-  }, [selectedTech, selectedType, sortBy, sortDir, showFilters, portfolioItems]);
-
-  const limitedProjects = useMemo(() => {
-    if (maxView === 0 || maxView === -1) return filteredAndSorted;
-    if (maxView > 0) return filteredAndSorted.slice(0, maxView);
-    return filteredAndSorted;
-  }, [filteredAndSorted, maxView]);
+  const filtered = showFilters ? filterProjects(portfolioItems, selectedType, selectedTech) : portfolioItems;
+  const limitedProjects = maxView > 0 ? filtered.slice(0, maxView) : filtered;
 
   return (
     <>
@@ -144,10 +79,7 @@ export default function ProjectList({ portfolioItems, technologies, showFilters 
                 <div className="flex flex-wrap gap-2">
                   {allTech.map((t) => {
                     const active = selectedTech.has(t);
-                    const colorData = techMap[t] || {
-                      color: "bg-gray-200",
-                      text: "text-black",
-                    };
+                    const colorData = badgeColors(t);
                     return (
                       <button
                         key={t}
@@ -183,13 +115,13 @@ export default function ProjectList({ portfolioItems, technologies, showFilters 
             const hasArticle = Boolean(p.id && p.hasArticle);
             return (
             <article
-              key={`${p.projectName}-${idx}`}
+              key={p.id}
               className="group relative rounded-2xl border overflow-hidden transition hover:shadow-md border-black/10">
               <div className="relative w-full h-60 bg-gray-100">
                 {p.projectImage && <Image fill
                   className="object-center object-cover"
                   sizes="(min-width: 1024px) 50vw, 100vw"
-                  unoptimized={!p.projectImage.startsWith("/")}
+                  unoptimized={skipImageOptimization(p.projectImage)}
                   alt={p.projectName} src={p.projectImage} />}
               </div>
               <div className="flex justify-between w-full top-0 absolute p-4">
@@ -255,13 +187,8 @@ export default function ProjectList({ portfolioItems, technologies, showFilters 
                       {p.projectType}
                     </span>
                   )}
-                  {(p.projectTechnologies || [])
-                    .filter(Boolean)
-                    .map((t, i) => {
-                      const colorData = techMap[t] || {
-                        color: "bg-gray-200",
-                        text: "text-black",
-                      };
+                  {p.projectTechnologies.map((t, i) => {
+                      const colorData = badgeColors(t);
                       return (
                         <span
                           key={`${t}-${i}`}
@@ -290,7 +217,7 @@ export default function ProjectList({ portfolioItems, technologies, showFilters 
                         w={hasArticle ? "flex-1 min-w-0" : "w-full"}
                         p={hasArticle ? "px-2 py-3" : "px-8 py-3"}
                         additionalClasses="justify-center"
-                        {...(hasArticle ? { secondaryInverted: true } : {  })}>
+                        secondaryInverted={hasArticle}>
                         <SquareArrowOutUpRight
                           size={15} className={hasArticle ? "hidden sm:block shrink-0" : "shrink-0"}></SquareArrowOutUpRight>
                         Visit

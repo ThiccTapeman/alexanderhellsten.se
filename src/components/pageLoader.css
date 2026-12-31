@@ -1,0 +1,18 @@
+.pageLoader {
+  .loaderBackground, .loaderBackground div {
+    position: absolute;
+    inset-inline: 0;
+    background: white;
+  }
+  .loaderBackground div { background: var(--night); }
+
+  h1.typing .loaderSuffix::before {
+    content: "";
+    visibility: visible;
+    position: absolute;
+    margin: .14em 0 0 .04em;
+    height: .76em;
+    width: .05em;
+    background: var(--yellow);
+  }
+}

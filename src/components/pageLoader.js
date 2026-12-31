@@ -1,0 +1,74 @@
+// The order also determines where the items end up while floating.
+const groups = [
+  ["label", ".eyebrow", 250],
+  ["title", "h1", 430],
+  ["intro", ".hero p", 365],
+  ["action", ".actions > *, .btn, .out, .textLink, .filter, .techPicker > button", 120],
+  ["image", ".cover, img", 240],
+  ["heading", "h2, h3", 210],
+  ["text", "p, li, figcaption, .entry b, .resume .hero h1 + div, .resume .hero p + div, .projects .hero p + div, .resume .hero .mb-2", 340],
+  ["detail", ".caption, .pr, .meta, .tags, .entry .date, .detail, .contents a, dl > div, form label, .brand, small, .resume .cursor-grab", 185],
+];
+const selector = groups.map(([, items]) => items).join(", ");
+
+function getMain() {
+  return Array.from(document.querySelectorAll("main.portfolio")).find((page) => page.getClientRects().length);
+}
+
+function getTargets() {
+  const main = getMain();
+  if (!main) return null;
+
+  const targets = [];
+  const footer = document.querySelector("footer.siteFooter");
+  const elements = [...main.querySelectorAll(selector)];
+  if (footer) elements.push(...footer.querySelectorAll(selector));
+  for (const source of elements) {
+    if (source.parentElement.closest(selector)) continue;
+    const index = groups.findIndex(([, selectors]) => source.matches(selectors));
+    const [type, , width] = groups[index];
+    const trim = source.matches("h1, h2, h3, .eyebrow");
+    const light = type !== "image" && !source.closest(".hero, .dark, footer, .btn");
+    targets.push({ source, type, index, width, light, trim });
+  }
+  return targets;
+}
+
+function getBackground(layer) {
+  const main = getMain();
+  const background = document.createElement("div");
+  background.className = "loaderBackground";
+  background.style.opacity = 0;
+  const bands = [];
+  for (const section of main.querySelectorAll(".hero, .dark")) {
+    const band = document.createElement("div");
+    background.appendChild(band);
+    bands.push({ section, band });
+  }
+
+  function update() {
+    if (!main.isConnected) return;
+    const bounds = main.getBoundingClientRect();
+    background.style.top = bounds.top + "px";
+    background.style.height = bounds.height + "px";
+
+    for (const { section, band } of bands) {
+      const rect = section.getBoundingClientRect();
+      band.style.top = rect.top - bounds.top + "px";
+      band.style.height = rect.height + "px";
+    }
+  }
+
+  update();
+  layer.prepend(background);
+  return { element: background, update };
+}
+
+export const pageLoader = {
+  strength: .85,
+  getFollowers: () => document.querySelectorAll(".siteHeader :is(.brand > span, nav > a > span, .menu > span)"),
+  getTargets,
+  getBackground,
+  top: () => document.querySelector(".siteHeader")?.getBoundingClientRect().bottom || 0,
+  background: "var(--night)",
+};

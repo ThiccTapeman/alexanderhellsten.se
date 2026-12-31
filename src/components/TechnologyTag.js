@@ -10,10 +10,10 @@ export default function TechnologyTag({ item }) {
   return (
     <div
       className={
-        "p-3 w-max rounded-full text-black text-xs " +
+        "p-3 w-max rounded-full text-xs " +
         (item.color || "") +
         " " +
-        (item.text || "")
+        (item.text || "text-black")
       }>
       {item.title}
     </div>

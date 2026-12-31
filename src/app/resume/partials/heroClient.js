@@ -8,6 +8,7 @@
 
 "use client";
 
+import DelayedLink from "@/components/DelayedLink";
 import ActionButton from "@/components/ActionButton";
 import TagSlider from "@/components/TagSlider";
 import TechnologyTag from "@/components/TechnologyTag";
@@ -44,7 +45,7 @@ export default function Hero({
                 </div>
                 <div className="actions">
                   <button className="btn" onClick={() => window.print()}><Printer size={17} />Print / Save PDF</button>
-                  <a className="btn line" href="/contact"><Mail size={17} />Contact me</a>
+                  <DelayedLink className="btn line" href="/contact"><Mail size={17} />Contact me</DelayedLink>
                   <a className="out" href="/_Alexander_Hellsten_Resume.pdf" download>Download résumé</a>
                 </div>
               </>

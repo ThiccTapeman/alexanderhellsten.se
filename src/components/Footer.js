@@ -1,6 +1,7 @@
-import Link from "next/link";
+import DelayedLink from "@/components/DelayedLink";
 import { ArrowUp } from "lucide-react";
 import { DyslexicToggleButton } from "./Dyslexic";
+import { ReduceMotionButton } from "./Motion";
 import Logo from "./Logo";
 
 export default function Footer() {
@@ -12,9 +13,10 @@ export default function Footer() {
           <small className="block text-neutral-400">© {new Date().getFullYear()} My Portfolio</small>
         </div>
         <div className="actions">
-          <Link href="/#work">Work</Link>
-          <Link href="/#about">About</Link>
+          <DelayedLink href="/#work">Work</DelayedLink>
+          <DelayedLink href="/#about">About</DelayedLink>
           <DyslexicToggleButton />
+          <ReduceMotionButton />
           <a className="out" href="#top">Back to top <ArrowUp size={16} /></a>
         </div>
       </div>

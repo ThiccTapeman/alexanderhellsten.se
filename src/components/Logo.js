@@ -20,7 +20,7 @@ const leckerliOne = Leckerli_One({
 export default function Logo({ className = "text-2xl font-bold" }) {
   return (
     <DelayedLink href="/" className={`${leckerliOne.className} ${className}`}>
-      alexanderhellstén
+      <span>alexanderhellstén</span>
     </DelayedLink>
   );
 }

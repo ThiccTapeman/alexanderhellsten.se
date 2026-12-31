@@ -60,7 +60,7 @@ export default class Loader {
     this.update = this.update.bind(this);
     this.stop = this.stop.bind(this);
     this.onKey = (event) => {
-      if (event.key === "Escape") this.stop();
+      if (event.key === "Escape" && this.open === undefined) this.stop();
     };
     this.onScroll = () => {
       if (this.next) this.next.scrolled = true;
@@ -90,7 +90,15 @@ export default class Loader {
     this.items = this.current.items.map((from) => ({ from, type: from.type }));
     if (this.open === undefined) {
       this.arrange();
-      this.listenForTap();
+      if (this.container) {
+        const visible = window.innerHeight - this.layer.getBoundingClientRect().top + 34;
+        this.startHeight = Math.min(this.height, Math.max(0, visible));
+        this.minHeight = this.container.style.minHeight;
+        this.layer.style.pointerEvents = "none";
+      } else {
+        this.listenForTap();
+      }
+      if (this.options.getFollowers) this.captureFollowers();
     } else {
       this.slide = this.open ? 0 : 1;
       this.typed = this.slide;
@@ -137,8 +145,21 @@ export default class Loader {
 
     if (!this.layer.isConnected) (this.container || document.body).appendChild(this.layer);
     this.measure();
+    if (this.container) {
+      this.endHeight = Math.min(this.height, this.startHeight);
+      this.container.style.minHeight = this.startHeight + "px";
+      this.measure();
+    }
     this.next = getPage(this);
     if (!this.next) return this.stop();
+
+    // Leave anything scrolled into view outside the captured area visible.
+    if (this.container && this.options.background === "transparent") {
+      for (const item of this.next.items) {
+        item.opacity = item.source.style.opacity;
+        item.source.style.opacity = 0;
+      }
+    }
 
     this.swap = Math.max(this.liftTime, this.time);
     this.release = this.swap + this.swapTime;
@@ -148,7 +169,10 @@ export default class Loader {
     for (const to of this.next.items) {
       if (to.key === undefined) continue;
       const match = this.items.find((item) => !item.to && item.type === to.type && item.from.key === to.key);
-      if (match) match.to = to;
+      if (match) {
+        match.to = to;
+        match.retained = true;
+      }
     }
 
     const texts = [];
@@ -163,7 +187,7 @@ export default class Loader {
       item.sameText = item.from?.element.textContent === to.element.textContent;
       if (!item.sameText && (item.from?.write || to.write)) texts.push(item);
 
-      if (to.image) {
+      if (to.image && !item.retained) {
         const image = to.element.matches("img") ? to.element : to.element.querySelector("img");
         this.images.push(item);
         if (!image?.decode) {
@@ -297,7 +321,15 @@ export default class Loader {
 
   updateSwap() {
     // Keep floating if the next image isn't ready yet.
-    if (this.images.length && this.time >= this.nextImage) {
+    if (this.container && this.images.length) {
+      const waiting = this.images.some((item) => !item.ready);
+      if (waiting && this.time < this.liftTime + 1.3) {
+        this.swap = Math.max(this.swap, this.time);
+        this.release = this.swap + this.swapTime;
+      } else {
+        this.images.length = 0;
+      }
+    } else if (this.images.length && this.time >= this.nextImage) {
       if (this.images[0].ready) {
         const image = this.images.shift();
         image.swap = this.time;
@@ -309,11 +341,16 @@ export default class Loader {
     if (this.time >= this.release + this.returnTime) return this.stop();
 
     const landing = progress(this.time, this.release, this.returnTime);
+    if (this.followers) this.updateFollowers();
+    if (this.container && this.next && this.endHeight < this.startHeight) {
+      const height = lerp(this.startHeight, this.endHeight, smooth(landing));
+      this.container.style.minHeight = height + "px";
+    }
     const fade = smooth(progress(this.time, .12, .49));
     const reveal = smooth(progress(landing, .085, .695));
     // Scrolling can bring in content that wasn't in the original copy.
     const revealAt = this.next?.scrolled ? .5 : .9;
-    this.layer.style.opacity = 1 - smooth(progress(landing, revealAt, 1 - revealAt));
+    if (!this.container) this.layer.style.opacity = 1 - smooth(progress(landing, revealAt, 1 - revealAt));
     if (this.current.background) this.current.background.element.style.opacity = 1 - fade;
     if (this.next?.background) this.next.background.element.style.opacity = reveal;
 
@@ -332,6 +369,9 @@ export default class Loader {
     const hidden = 100 * Math.pow(1 - slide, 2.2);
     this.container.style.transform = `translateY(-${hidden}%)`;
     this.container.style.clipPath = `inset(${hidden}% 0 0)`;
+    const shade = smooth(progress(this.slide, 0, .36));
+    const lines = smooth(progress(this.slide, .72, .28));
+    this.options.onSlide?.(shade, lines);
 
     // Keep the letters we've already typed when reversing direction.
     this.typed = Math.max(this.slide, this.typed);
@@ -370,29 +410,46 @@ export default class Loader {
     frame.scale = 1 - shrink * amount;
   }
 
+  // Move the labels with the page without moving their hit areas.
+  captureFollowers() {
+    this.followers = [];
+    for (const element of this.options.getFollowers()) {
+      const bounds = element.getBoundingClientRect();
+      if (!bounds.width) continue;
+      const x = bounds.left + bounds.width / 2;
+      this.followers.push({ element, x, frame: {}, transform: element.style.transform });
+    }
+  }
+
+  updateFollowers() {
+    for (const [index, item] of this.followers.entries()) {
+      const delay = index * .025;
+      const lift = smooth(progress(this.time, delay, .42));
+      const settle = smooth(progress(this.time, this.release + delay, .43));
+      const air = lift * (1 - settle);
+      this.float(item, index, this.time, .58 * air);
+
+      const frame = item.frame;
+      const x = Math.max(-12, Math.min(12, frame.driftX * .5));
+      const y = frame.driftY - 1.5 * Math.sin(settle * Math.PI);
+      item.element.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${frame.angle}deg) scale(${frame.scale})`;
+    }
+  }
+
   // Float around the new position as the items make room for each other.
   getPosition(item, index) {
-    const { from, to } = item;
-    const part = from || to;
-    const frame = part.frame;
+    const { from, to, position } = item;
+    const previous = item.previous || position;
+    const frame = (from || to).frame;
     const time = this.time;
     const phase = index * 2.4;
     const adjust = smooth(progress(time, this.swap, .38));
-    let position = item.position;
-    let previous = item.previous || position;
-
-    if (this.container) {
-      previous = part;
-      position = to || from;
-      this.float(part, index, time, 1);
-    } else {
-      const tilt = item.type === "title" ? 1 : 3.4;
-      const angle = tilt * Math.sin(phase + 1) + Math.sin(time * 2.6 + phase);
-      frame.angle = angle * this.strength;
-      frame.scale = lerp(previous.scale, position.scale, adjust);
-      frame.driftX = Math.sin(time * 2.4 + phase) * 7 * this.strength;
-      frame.driftY = Math.sin(time * 3.3 + phase) * 8 * this.strength;
-    }
+    const tilt = item.type === "title" ? 1 : 3.4;
+    const angle = tilt * Math.sin(phase + 1) + Math.sin(time * 2.6 + phase);
+    frame.angle = angle * this.strength;
+    frame.scale = lerp(previous.scale, position.scale, adjust);
+    frame.driftX = Math.sin(time * 2.4 + phase) * 7 * this.strength;
+    frame.driftY = Math.sin(time * 3.3 + phase) * 8 * this.strength;
 
     const baseX = lerp(previous.x, position.x, adjust);
     const baseY = lerp(previous.y, position.y, adjust);
@@ -401,7 +458,76 @@ export default class Loader {
     return frame;
   }
 
+  // Within a container, travel between the two slots instead of gathering in rows.
+  updateLocalItem(item, index) {
+    const { from, to } = item;
+    const first = from || to;
+    const last = to || from;
+    const duration = this.liftTime + this.swapTime + this.returnTime;
+    const elapsed = Math.min(this.time, this.liftTime) + Math.max(0, this.time - this.swap);
+    const time = elapsed / duration;
+    const group = Math.min(first.group, 3);
+    const delay = (first.index % 5 + group) * .012;
+    const lift = smooth(progress(time, delay, .31));
+    const drop = .635 + delay * .7;
+    const settle = smooth(progress(time, drop, 1 - drop));
+    const travel = smooth(progress(time, .18, .7));
+    const air = lift * (1 - settle);
+
+    const x = lerp(first.x, last.x, travel);
+    const y = lerp(first.y, last.y, travel);
+    const center = Math.min(this.centerY, window.innerHeight * .34, 330);
+    const pull = (center - y) * .12 * air * this.strength;
+    const bounce = 2.4 * Math.sin(settle * Math.PI);
+    this.float(first, index, this.time / duration, air);
+    const frame = first.frame;
+    frame.x = x + frame.driftX;
+    frame.y = y + pull + frame.driftY - bounce;
+    frame.opacity = 1;
+
+    if (item.retained || !this.next) {
+      this.move(first, frame);
+      return;
+    }
+
+    if (!to) {
+      const leave = smooth(progress(time, .21 + delay, .35));
+      frame.opacity = 1 - leave;
+      frame.scale *= 1 - leave * .26;
+      this.move(from, frame);
+      return;
+    }
+
+    if (!from) {
+      const enter = smooth(progress(time, .285 + delay, .395));
+      frame.opacity = enter;
+      frame.scale *= .82 + .18 * enter;
+      to.write?.(smooth(progress(time, .35 + delay, .495)));
+      this.move(to, frame);
+      return;
+    }
+
+    const when = .435 + group * this.stagger + first.index * .009;
+    const blend = from.write ? .015 : .076;
+    const swap = smooth(progress(time, when - blend, blend * 2));
+    const eraseAt = .19 + delay;
+    const finish = .835 + delay;
+    if (!item.sameText) {
+      from.write?.(1 - smooth(progress(time, eraseAt, when - eraseAt)));
+      to.write?.(smooth(progress(time, when, finish - when)));
+    }
+
+    const scale = frame.scale;
+    frame.opacity = 1 - swap;
+    frame.scale = scale * (1 - swap * .045);
+    this.move(from, frame);
+    frame.opacity = swap;
+    frame.scale = scale * (1 - (1 - swap) * .045);
+    this.move(to, frame);
+  }
+
   updateItem(item, index, fade, reveal) {
+    if (this.container) return this.updateLocalItem(item, index);
     const { from, to, type } = item;
     const time = this.time;
     const delay = (index % 6) * .014;
@@ -426,9 +552,9 @@ export default class Loader {
     if (from && change < 1) {
       if (!item.sameText) from.write?.(1 - erase);
       const frame = from.frame;
-      const height = this.container ? 6 : 24;
+      const height = 24;
       const rise = height * strength * (1 - Math.pow(1 - lift, 3));
-      const arc = Math.sin(gather * Math.PI) * (this.container ? 3 : 14) * strength;
+      const arc = Math.sin(gather * Math.PI) * 14 * strength;
       const stretch = 1 + .022 * Math.sin(lift * Math.PI);
       const size = lerp(stretch, from.scale * scale, gather);
       const shrink = to ? 0 : change;
@@ -475,7 +601,7 @@ export default class Loader {
     const paceOut = this.returnTime / .59;
     const drop = progress(time, this.release + delay * paceOut, .49 * paceOut);
     const settle = 1 - Math.pow(1 - drop, 3) * (1 + 2.2 * drop);
-    const arc = (this.container ? 2.4 : 13) * strength * Math.sin(drop * Math.PI);
+    const arc = 13 * strength * Math.sin(drop * Math.PI);
     frame.x = lerp(left, to.x, settle);
     frame.y = lerp(top, to.y, settle) - arc;
     frame.scale = lerp(to.scale * scale, 1, settle);
@@ -500,6 +626,15 @@ export default class Loader {
       this.container.style.transform = this.transform;
       this.container.style.clipPath = this.clip;
     }
+    if (this.followers) {
+      for (const item of this.followers) item.element.style.transform = item.transform;
+    }
+    if (this.next) {
+      for (const item of this.next.items) {
+        if (item.opacity !== undefined) item.source.style.opacity = item.opacity;
+      }
+    }
+    if (this.minHeight !== undefined) this.container.style.minHeight = this.minHeight;
     this.layer.remove();
     if (this.position !== undefined) this.container.style.position = this.position;
     this.onStop?.(this.open);

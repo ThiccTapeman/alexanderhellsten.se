@@ -6,6 +6,7 @@
 }
 
 html:has(.siteHeader) { scroll-padding-top: var(--bar); }
+html:has(.siteHeader .menu:focus) { scroll-padding-top: 0; }
 :is(.portfolio, .siteHeader, .siteFooter, .print-scale) {
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -90,6 +91,8 @@ html:has(.siteHeader) { scroll-padding-top: var(--bar); }
   > .wrap { height: var(--bar); justify-content: space-between; }
   nav { gap: 29px; font-size: 14px; font-weight: bold; }
   nav > a { position: relative; }
+  nav > a > span, .brand > span { display: inline-block; }
+  .menu > span { display: flex; align-items: center; gap: inherit; }
   nav a:hover, [aria-current] { color: var(--yellow); }
   nav > [aria-current]::after {
     content: "";
@@ -130,7 +133,11 @@ html:has(.siteHeader) { scroll-padding-top: var(--bar); }
     max-height: calc(100dvh - var(--bar));
     overflow: auto;
     overscroll-behavior: contain;
-    animation: drop .23s ease-out;
+  }
+  :is(.dropdown, .shade)[inert]:not([data-moving]) { display: none; }
+  .dropdown[data-moving] {
+    .routes a, .pick a { border-color: rgb(54 54 57 / var(--lines, 1)); }
+    .routes [aria-current]::after { opacity: var(--lines, 1); }
   }
   .menuGrid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px 8%; padding-block: 34px 28px; }
   .routes, .pick { display: grid; }
@@ -160,8 +167,7 @@ html:has(.siteHeader) { scroll-padding-top: var(--bar); }
   .pick span { display: flex; align-items: center; justify-content: space-between; padding-block: 9px; font-size: 16px; }
   .fontToggle { grid-column: 1/-1; justify-self: start; font-size: 16px; }
 }
-@keyframes drop { from { opacity: 0; transform: translateY(-10px); } }
-body:has(.dropdown) { overflow: hidden; }
+body:has(.dropdown:not([inert])) { overflow: hidden; }
 .brand { font-size: 26px; letter-spacing: -.7px; line-height: 1; }
 .siteFooter {
   border-top: 1px solid #333;
@@ -235,7 +241,16 @@ body:has(.dropdown) { overflow: hidden; }
   label:hover { background: #fff7cc; }
   input { accent-color: #111; }
 }
-.projectGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 44px 36px; margin-top: 34px; }
+.projects .pad:has(> .filters) { min-height: calc(100svh - var(--bar)); }
+.projectGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 44px 36px;
+  margin-top: 34px;
+  isolation: isolate;
+  align-content: start;
+  overflow-anchor: none;
+}
 .project {
   display: flex;
   flex-direction: column;
@@ -369,9 +384,11 @@ body:has(.dropdown) { overflow: hidden; }
   .caption strong { font-size: 16px; }
   .projectGrid { gap: 35px; margin-top: 24px; }
   .filters { padding-bottom: 20px; gap: 14px; }
-  .filters .types { gap: 15px; }
-  .filters .techPicker, .filters .techPicker button { width: 100%; }
-  .filters .techPicker button { padding: 12px; font-size: 16px; }
+  .filters .types { gap: 15px; flex-basis: 100%; }
+  .filters .textLink { order: 1; }
+  .filters .techPicker { flex: 1; min-width: 0; }
+  .filters .techPicker button { width: 100%; gap: 4px; padding: 12px; font-size: 16px; }
+  .filters .technologies { left: 0; right: auto; }
   .projects .wrap.pad { padding-top: 26px; }
   .article .contents { display: grid; gap: 10px; }
   .article .hero .wrap { padding-block: 27px; }
@@ -392,6 +409,7 @@ body:has(.dropdown) { overflow: hidden; }
 
 @media (max-width: 370px) {
   .brand { font-size: 18px; }
+  .filters .techPicker button { font-size: 14px; padding-inline: 7px; }
   .hero .btn { font-size: 13px; padding: 10px; }
   .heading h2 { font-size: 24px; }
 }

@@ -1,15 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import Image from "next/image";
+import Loader from "@/components/Loader";
 import DelayedLink from "@/components/DelayedLink";
 import { trackEvent } from "@/lib/analytics";
 import { filterProjects } from "@/lib/project-list.mjs";
 import { skipImageOptimization } from "@/lib/image-config.mjs";
 import { ArrowRight, ArrowUpRight, ChevronDown, Github } from "lucide-react";
 
+function getProjectItems(grid) {
+  const items = [];
+  const cards = grid.querySelectorAll(":scope > .project, :scope > [role=status]");
+  for (const [group, card] of cards.entries()) {
+    const bounds = card.getBoundingClientRect();
+    if (bounds.bottom < 0 || bounds.top > window.innerHeight + 32) continue;
+
+    // Keep the whole card together even when only the top is visible.
+    const key = card.dataset.project;
+    const parts = key ? Array.from(card.children) : [card];
+    for (const [index, source] of parts.entries()) {
+      let type = source.className || source.localName;
+      if (source.matches(".cover, img")) type = "image";
+      const typeText = source.matches("h3, p");
+      items.push({ source, type, key, group, index, typeText, include: true });
+    }
+  }
+  return items;
+}
+
 export default function ProjectList({ portfolioItems, technologies, showFilters = true, maxView = -1, showLinks = true, showDescription = true }) {
+  const grid = useRef(null);
+  const transition = useRef(null);
   const [selectedTech, setSelectedTech] = useState(new Set());
   const [selectedType, setSelectedType] = useState("");
 
@@ -23,24 +46,52 @@ export default function ProjectList({ portfolioItems, technologies, showFilters 
     return a.localeCompare(b);
   });
 
+  const filtered = showFilters ? filterProjects(portfolioItems, selectedType, selectedTech) : portfolioItems;
+  const limitedProjects = maxView > 0 ? filtered.slice(0, maxView) : filtered;
+
+  useLayoutEffect(() => {
+    transition.current?.changePage();
+  }, [selectedType, selectedTech]);
+
+  useLayoutEffect(() => () => transition.current?.stop(), []);
+
+  function changeFilters(type, technologies) {
+    if (type === selectedType && technologies === selectedTech) return;
+    transition.current?.stop();
+
+    const results = filterProjects(portfolioItems, type, technologies);
+    const next = maxView > 0 ? results.slice(0, maxView) : results;
+    const changed = next.length !== limitedProjects.length || next.some((project, i) => project.id !== limitedProjects[i].id);
+    if (changed) {
+      transition.current = new Loader({
+        container: grid.current,
+        getTargets: getProjectItems,
+        background: "transparent",
+        liftTime: .3,
+        swapTime: .41,
+        returnTime: .4,
+        stagger: .061,
+        onStop: () => { transition.current = null; },
+      });
+      transition.current.start();
+    }
+
+    setSelectedTech(technologies);
+    setSelectedType(type);
+  }
+
   const toggleTech = (tech) => {
     trackEvent("project_filter", { filter: "technology", value: tech, enabled: !selectedTech.has(tech) });
-    setSelectedTech((prev) => {
-      const next = new Set(prev);
-      if (next.has(tech)) next.delete(tech);
-      else next.add(tech);
-      return next;
-    });
+    const next = new Set(selectedTech);
+    if (next.has(tech)) next.delete(tech);
+    else next.add(tech);
+    changeFilters(selectedType, next);
   };
 
   const clearFilters = () => {
     trackEvent("project_filters_clear");
-    setSelectedTech(new Set());
-    setSelectedType("");
+    changeFilters("", new Set());
   };
-
-  const filtered = showFilters ? filterProjects(portfolioItems, selectedType, selectedTech) : portfolioItems;
-  const limitedProjects = maxView > 0 ? filtered.slice(0, maxView) : filtered;
 
   return (
     <>
@@ -50,7 +101,7 @@ export default function ProjectList({ portfolioItems, technologies, showFilters 
             {["", ...projectTypes].map((type) => (
               <button key={type} className="filter" aria-pressed={selectedType === type}
                 onClick={() => {
-                  setSelectedType(type);
+                  changeFilters(type, selectedTech);
                   trackEvent("project_filter", { filter: "type", value: type || "all" });
                 }}>
                 {type || "All"}
@@ -73,7 +124,7 @@ export default function ProjectList({ portfolioItems, technologies, showFilters 
         </div>
       )}
 
-      <div className="projectGrid">
+      <div className="projectGrid" ref={grid}>
         {!limitedProjects.length && <p role="status">No projects match your filters</p>}
         {limitedProjects.map((project) => (
           <Project key={project.id} project={project} showLinks={showLinks} showDescription={showDescription} />
@@ -92,7 +143,7 @@ function Project({ project, showLinks, showDescription }) {
   );
 
   return (
-    <article className="project">
+    <article className="project" data-project={project.id}>
       {image && article ? <DelayedLink className="cover" href={article}>{image}</DelayedLink> : image}
       <div className="meta">
         {project.projectType}

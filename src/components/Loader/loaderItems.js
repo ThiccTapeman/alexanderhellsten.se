@@ -110,9 +110,12 @@ export function getPage(loader) {
     if (layer.contains(source) || source.closest(".pageLoader")) continue;
 
     const bounds = getBounds(source, trim);
-    if (!bounds.width || !bounds.height || bounds.bottom <= Math.max(0, area.top + top)) continue;
-    if (bounds.top >= Math.min(window.innerHeight, area.bottom)) continue;
-    if (bounds.right <= Math.max(0, area.left) || bounds.left >= Math.min(window.innerWidth, area.right)) continue;
+    if (!bounds.width || !bounds.height) continue;
+    if (!target.include) {
+      if (bounds.bottom <= Math.max(0, area.top + top)) continue;
+      if (bounds.top >= Math.min(window.innerHeight, area.bottom)) continue;
+      if (bounds.right <= Math.max(0, area.left) || bounds.left >= Math.min(window.innerWidth, area.right)) continue;
+    }
 
     bounds.x -= area.left;
     bounds.y -= area.top;
@@ -126,13 +129,13 @@ export function getPage(loader) {
     const x = bounds.left + bounds.width / 2;
     const y = bounds.top + bounds.height / 2;
     items.push({
-      type, index, element, light, image, scale, frame: {},
+      type, index, element, light, image, scale, frame: {}, group: target.group ?? 0,
       source, trim, key, x, y, originX: x, originY: y,
       cropTop: Math.max(0, top - bounds.top),
       cropBottom: Math.max(0, bounds.bottom - height),
       width: bounds.width * scale,
       height: bounds.height * scale,
-      write: image ? null : getLetters(element),
+      write: image || target.typeText === false ? null : getLetters(element),
     });
   }
   layer.appendChild(copies);

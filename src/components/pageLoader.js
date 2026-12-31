@@ -66,6 +66,7 @@ function getBackground(layer) {
 
 export const pageLoader = {
   strength: .85,
+  getFollowers: () => document.querySelectorAll(".siteHeader :is(.brand > span, nav > a > span, .menu > span)"),
   getTargets,
   getBackground,
   top: () => document.querySelector(".siteHeader")?.getBoundingClientRect().bottom || 0,

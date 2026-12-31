@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { trackEvent } from "@/lib/analytics";
+import { analyticsEnabled, trackEvent } from "@/lib/analytics";
 
 // Delegation covers links in server-rendered pages and newly loaded articles.
 export default function Analytics() {
   useEffect(() => {
+    if (!analyticsEnabled) return;
     if (!["alexanderhellsten.se", "www.alexanderhellsten.se"].includes(location.hostname)) return;
     window.sa_event = window.sa_event || function (...args) {
       (window.sa_event.q = window.sa_event.q || []).push(args);

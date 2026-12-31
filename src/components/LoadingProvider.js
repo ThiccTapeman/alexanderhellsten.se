@@ -26,7 +26,6 @@ export function LoadingProvider({ children }) {
 
   const show = useCallback(() => {
     loader.current?.stop();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!document.querySelector("main.portfolio")) return;
 
     loader.current = new Loader({
@@ -66,18 +65,7 @@ export function LoadingProvider({ children }) {
     return () => cancelAnimationFrame(frame);
   }, [pathname]);
 
-  useEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    window.addEventListener("resize", hide);
-    window.addEventListener("pagehide", hide);
-    reducedMotion.addEventListener("change", hide);
-    return () => {
-      hide();
-      window.removeEventListener("resize", hide);
-      window.removeEventListener("pagehide", hide);
-      reducedMotion.removeEventListener("change", hide);
-    };
-  }, []);
+  useEffect(() => hide, []);
 
   return <LoadingCtx.Provider value={{ show }}>{children}</LoadingCtx.Provider>;
 }

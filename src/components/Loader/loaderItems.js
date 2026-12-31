@@ -77,7 +77,7 @@ function copyElement(source, layer, bounds, container) {
   return element;
 }
 
-export function getBounds(source, trim) {
+function getBounds(source, trim) {
   const bounds = source.getBoundingClientRect();
   // Block headings can be a lot wider than their text.
   if (trim && bounds.width) {
@@ -104,9 +104,10 @@ export function getPage(loader) {
   const items = [];
   const background = options.getBackground?.(layer);
   const area = layer.getBoundingClientRect();
+  const copies = document.createDocumentFragment();
   for (const target of targets) {
-    const { source, trim, light, index = 0 } = target;
-    if (layer.contains(source)) continue;
+    const { source, trim, light, key, index = 0 } = target;
+    if (layer.contains(source) || source.closest(".pageLoader")) continue;
 
     const bounds = getBounds(source, trim);
     if (!bounds.width || !bounds.height || bounds.bottom <= Math.max(0, area.top + top)) continue;
@@ -115,17 +116,18 @@ export function getPage(loader) {
 
     bounds.x -= area.left;
     bounds.y -= area.top;
-    const element = copyElement(source, layer, bounds, container);
+    const element = copyElement(source, copies, bounds, container);
     const type = target.type || (source.matches("img") ? "image" : "text");
     const image = type === "image";
     const maxHeight = image ? 135 : 95;
     const maxWidth = Math.min(target.width || 340, width * (image ? .39 : .78));
-    const scale = Math.min(.85, maxWidth / bounds.width, maxHeight / bounds.height);
+    const scale = container ? 1 : Math.min(.85, maxWidth / bounds.width, maxHeight / bounds.height);
 
+    const x = bounds.left + bounds.width / 2;
+    const y = bounds.top + bounds.height / 2;
     items.push({
       type, index, element, light, image, scale, frame: {},
-      x: bounds.left + bounds.width / 2,
-      y: bounds.top + bounds.height / 2,
+      source, trim, key, x, y, originX: x, originY: y,
       cropTop: Math.max(0, top - bounds.top),
       cropBottom: Math.max(0, bounds.bottom - height),
       width: bounds.width * scale,
@@ -133,5 +135,31 @@ export function getPage(loader) {
       write: image ? null : getLetters(element),
     });
   }
+  layer.appendChild(copies);
   return { background, items };
+}
+
+// The copies stay on the overlay. Their destinations can still move underneath.
+export function measurePage(page, area, top) {
+  page.background?.update();
+  for (const item of page.items) {
+    if (!item.source.isConnected) continue;
+    const bounds = getBounds(item.source, item.trim);
+    if (!bounds.width || !bounds.height) continue;
+    const left = bounds.left - area.left;
+    const localTop = bounds.top - area.top;
+    if (bounds.width * item.scale !== item.width || bounds.height * item.scale !== item.height) {
+      item.originX += (bounds.width - item.width / item.scale) / 2;
+      item.originY += (bounds.height - item.height / item.scale) / 2;
+      item.element.style.width = bounds.width + "px";
+      item.element.style.height = bounds.height + "px";
+      item.width = bounds.width * item.scale;
+      item.height = bounds.height * item.scale;
+    }
+
+    item.x = left + bounds.width / 2;
+    item.y = localTop + bounds.height / 2;
+    item.cropTop = Math.max(0, top - localTop);
+    item.cropBottom = Math.max(0, localTop + bounds.height - area.height);
+  }
 }

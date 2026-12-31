@@ -38,26 +38,34 @@ function getBackground(layer) {
   const main = getMain();
   const background = document.createElement("div");
   background.className = "loaderBackground";
-  const bounds = main.getBoundingClientRect();
-  const top = Math.max(0, bounds.top);
-  background.style.top = top + "px";
-  background.style.height = Math.min(bounds.bottom, window.innerHeight) - top + "px";
   background.style.opacity = 0;
-
+  const bands = [];
   for (const section of main.querySelectorAll(".hero, .dark")) {
-    const rect = section.getBoundingClientRect();
-    if (rect.bottom <= 0 || rect.top >= window.innerHeight) continue;
     const band = document.createElement("div");
-    const start = Math.max(rect.top, top);
-    band.style.top = start - top + "px";
-    band.style.height = Math.min(rect.bottom, window.innerHeight) - start + "px";
     background.appendChild(band);
+    bands.push({ section, band });
   }
+
+  function update() {
+    if (!main.isConnected) return;
+    const bounds = main.getBoundingClientRect();
+    background.style.top = bounds.top + "px";
+    background.style.height = bounds.height + "px";
+
+    for (const { section, band } of bands) {
+      const rect = section.getBoundingClientRect();
+      band.style.top = rect.top - bounds.top + "px";
+      band.style.height = rect.height + "px";
+    }
+  }
+
+  update();
   layer.prepend(background);
-  return background;
+  return { element: background, update };
 }
 
 export const pageLoader = {
+  strength: .85,
   getTargets,
   getBackground,
   top: () => document.querySelector(".siteHeader")?.getBoundingClientRect().bottom || 0,

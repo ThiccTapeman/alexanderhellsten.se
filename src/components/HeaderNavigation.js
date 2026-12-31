@@ -8,7 +8,7 @@ import { ArrowUpRight, FileText, Layers, House, Mail } from "lucide-react";
 import { skipImageOptimization } from "@/lib/image-config.mjs";
 import { DyslexicToggleButton } from "./Dyslexic";
 import DelayedLink from "./DelayedLink";
-import Loader from "./Loader";
+import Loader from "floating-transitions";
 import { ReduceMotionButton, useMotion } from "./Motion";
 import Logo from "./Logo";
 

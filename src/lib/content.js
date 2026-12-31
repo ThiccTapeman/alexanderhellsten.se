@@ -7,7 +7,7 @@ import { collections } from "./content-schema.mjs";
 
 // Cache only public content. Admin reads and authentication remain uncached.
 const readers = Object.fromEntries(Object.keys(collections).map((name) => [name,
-  unstable_cache(() => contentStore(database()).list(name), ["portfolio-content-v1", name], {
+  unstable_cache(() => contentStore(database()).list(name), ["portfolio-content-v2", name], {
     revalidate: 43200, tags: [`content:${name}`],
   }),
 ]));

@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import Image from "next/image";
 import { useMotion } from "@/components/Motion";
-import Loader from "@/components/Loader";
+import Loader from "floating-transitions";
 import DelayedLink from "@/components/DelayedLink";
 import { trackEvent } from "@/lib/analytics";
 import { filterProjects } from "@/lib/project-list.mjs";

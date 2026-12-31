@@ -11,7 +11,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useMotion } from "./Motion";
-import Loader from "@/components/Loader";
+import Loader from "floating-transitions";
 import { pageLoader } from "./pageLoader";
 import "./pageLoader.css";
 

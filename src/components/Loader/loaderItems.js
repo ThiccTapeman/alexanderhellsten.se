@@ -123,7 +123,7 @@ export function getPage(loader) {
     const scale = Math.min(.85, maxWidth / bounds.width, maxHeight / bounds.height);
 
     items.push({
-      type, index, element, light, image, scale,
+      type, index, element, light, image, scale, frame: {},
       x: bounds.left + bounds.width / 2,
       y: bounds.top + bounds.height / 2,
       cropTop: Math.max(0, top - bounds.top),

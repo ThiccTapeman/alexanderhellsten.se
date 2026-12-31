@@ -173,7 +173,8 @@ export default class Loader {
     }
   }
 
-  move(item, x, y, scale, angle, opacity, invert, crop) {
+  move(item, frame) {
+    const { x, y, scale, angle, opacity, invert, crop } = frame;
     const style = item.element.style;
     style.opacity = opacity;
     style.transform = `translate3d(${x - item.x}px, ${y - item.y}px, 0) rotate(${angle}deg) scale(${scale})`;
@@ -219,16 +220,21 @@ export default class Loader {
     const delay = (index % 6) * .014;
     const lift = progress(time, delay, .22);
     const gather = smooth(progress(time, .12 + delay, .54));
-    const drop = progress(time, this.release + delay, .49);
-    const settle = 1 - Math.pow(1 - drop, 3) * (1 + 2.2 * drop);
 
+    // Float around the new position as the items make room for each other.
     const previous = item.previous || position;
     const adjust = smooth(progress(time, this.swap, .38));
-    const phase = index * 2.4;
-    const x = lerp(previous.x, position.x, adjust) + Math.sin(time * 2.4 + phase) * 7;
-    const y = lerp(previous.y, position.y, adjust) + Math.sin(time * 3.3 + phase) * 8;
+    const baseX = lerp(previous.x, position.x, adjust);
+    const baseY = lerp(previous.y, position.y, adjust);
     const scale = lerp(previous.scale, position.scale, adjust);
-    const angle = (type === "title" ? 1 : 3.4) * Math.sin(phase + 1) + Math.sin(time * 2.6 + phase);
+
+    const phase = index * 2.4;
+    const driftX = Math.sin(time * 2.4 + phase) * 7;
+    const driftY = Math.sin(time * 3.3 + phase) * 8;
+    const x = baseX + driftX;
+    const y = baseY + driftY;
+    const tilt = type === "title" ? 1 : 3.4;
+    const angle = tilt * Math.sin(phase + 1) + Math.sin(time * 2.6 + phase);
 
     const image = type === "image";
     const start = this.swap + delay;
@@ -243,13 +249,23 @@ export default class Loader {
 
     if (from && change < 1) {
       if (!item.sameText) from.write?.(1 - erase);
+      const frame = from.frame;
       const rise = 24 * (1 - Math.pow(1 - lift, 3));
-      const size = lerp(1 + .022 * Math.sin(lift * Math.PI), from.scale * scale, gather);
+      const arc = Math.sin(gather * Math.PI) * 14;
+      const stretch = 1 + .022 * Math.sin(lift * Math.PI);
+      const size = lerp(stretch, from.scale * scale, gather);
       const shrink = to ? 0 : change;
       const left = lerp(from.x, x, gather);
-      const top = lerp(from.y - rise, y, gather) - Math.sin(gather * Math.PI) * 14;
-      this.move(from, lerp(left, this.centerX, shrink), lerp(top, this.centerY, shrink) - bounce * 11,
-        size * (1 - shrink) * (1 - bounce * .07), angle * lift - bounce * 3, 1 - change, fade > .52, 1 - gather);
+      const top = lerp(from.y - rise, y, gather) - arc;
+
+      frame.x = lerp(left, this.centerX, shrink);
+      frame.y = lerp(top, this.centerY, shrink) - bounce * 11;
+      frame.scale = size * (1 - shrink) * (1 - bounce * .07);
+      frame.angle = angle * lift - bounce * 3;
+      frame.opacity = 1 - change;
+      frame.invert = fade > .52;
+      frame.crop = 1 - gather;
+      this.move(from, frame);
     } else if (from) {
       from.element.style.opacity = 0;
     }
@@ -267,14 +283,26 @@ export default class Loader {
       const arrival = image ? imageStart : this.swap - .14 + (index % 7) * .057;
       const fall = progress(time, arrival, .52);
       const distance = Math.min(1, Math.pow(fall / .74, 2));
-      left = lerp(this.centerX + Math.sin(phase) * this.centerX * .6, x, distance);
-      top = lerp(-to.height, y, distance) + 15 * Math.sin(progress(fall, .74, .26) * Math.PI);
+      const offset = Math.sin(phase) * this.centerX * .6;
+      const rebound = 15 * Math.sin(progress(fall, .74, .26) * Math.PI);
+      left = lerp(this.centerX + offset, x, distance);
+      top = lerp(-to.height, y, distance) + rebound;
       rotation += 12 * Math.cos(phase) * (1 - fall);
       opacity = smooth(progress(fall, .02, .2));
     }
 
-    this.move(to, lerp(left, to.x, settle), lerp(top, to.y, settle) - 13 * Math.sin(drop * Math.PI),
-      lerp(to.scale * scale, 1, settle), rotation * (1 - settle), opacity, reveal < .48, settle);
+    const frame = to.frame;
+    const drop = progress(time, this.release + delay, .49);
+    const settle = 1 - Math.pow(1 - drop, 3) * (1 + 2.2 * drop);
+    const arc = 13 * Math.sin(drop * Math.PI);
+    frame.x = lerp(left, to.x, settle);
+    frame.y = lerp(top, to.y, settle) - arc;
+    frame.scale = lerp(to.scale * scale, 1, settle);
+    frame.angle = rotation * (1 - settle);
+    frame.opacity = opacity;
+    frame.invert = reveal < .48;
+    frame.crop = settle;
+    this.move(to, frame);
   }
 
   /** Remove the copies and let the actual page take over. */

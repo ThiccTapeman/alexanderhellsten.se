@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import Image from "next/image";
+import { useMotion } from "@/components/Motion";
 import Loader from "@/components/Loader";
 import DelayedLink from "@/components/DelayedLink";
 import { trackEvent } from "@/lib/analytics";
@@ -31,6 +32,7 @@ function getProjectItems(grid) {
 }
 
 export default function ProjectList({ portfolioItems, technologies, showFilters = true, maxView = -1, showLinks = true, showDescription = true }) {
+  const { reduced } = useMotion();
   const grid = useRef(null);
   const transition = useRef(null);
   const [selectedTech, setSelectedTech] = useState(new Set());
@@ -53,7 +55,7 @@ export default function ProjectList({ portfolioItems, technologies, showFilters 
     transition.current?.changePage();
   }, [selectedType, selectedTech]);
 
-  useLayoutEffect(() => () => transition.current?.stop(), []);
+  useLayoutEffect(() => () => transition.current?.stop(), [reduced]);
 
   function changeFilters(type, technologies) {
     if (type === selectedType && technologies === selectedTech) return;
@@ -62,8 +64,9 @@ export default function ProjectList({ portfolioItems, technologies, showFilters 
     const results = filterProjects(portfolioItems, type, technologies);
     const next = maxView > 0 ? results.slice(0, maxView) : results;
     const changed = next.length !== limitedProjects.length || next.some((project, i) => project.id !== limitedProjects[i].id);
-    if (changed) {
+    if (changed && !reduced) {
       transition.current = new Loader({
+        enabled: !reduced,
         container: grid.current,
         getTargets: getProjectItems,
         background: "transparent",
@@ -144,7 +147,7 @@ function Project({ project, showLinks, showDescription }) {
 
   return (
     <article className="project" data-project={project.id}>
-      {image && article ? <DelayedLink className="cover" href={article}>{image}</DelayedLink> : image}
+      {image && article ? <DelayedLink className="cover" href={article}>{image}</DelayedLink> : image && <div className="cover">{image}</div>}
       <div className="meta">
         {project.projectType}
         <span className="date">{project.projectDate}</span>

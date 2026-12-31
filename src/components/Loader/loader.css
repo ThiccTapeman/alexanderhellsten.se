@@ -26,6 +26,6 @@
   .typing::after { opacity: 0; }
 }
 
-@media print, (prefers-reduced-motion: reduce) {
+@media print {
   .pageLoader { display: none; }
 }

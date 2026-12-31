@@ -72,8 +72,9 @@ export default class Loader {
   /** Capture the content before changing it. */
   start() {
     if (this.current || this.stopped) return;
-    this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (this.options.enabled === false || this.reducedMotion.matches) return this.stop();
+    // Without a site preference, follow the device setting.
+    if (this.options.enabled === undefined) this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (this.options.enabled === false || this.reducedMotion?.matches) return this.stop();
 
     if (this.container) {
       this.layer.style.position = "absolute";
@@ -110,7 +111,7 @@ export default class Loader {
 
     // Don't leave the loader over the page if navigation is cancelled.
     this.timeout = setTimeout(this.stop, 8000);
-    this.reducedMotion.addEventListener("change", this.stop);
+    this.reducedMotion?.addEventListener("change", this.stop);
     window.addEventListener("pagehide", this.stop);
     window.addEventListener("keydown", this.onKey);
     window.addEventListener("scroll", this.onScroll, true);

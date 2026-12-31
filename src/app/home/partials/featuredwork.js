@@ -54,7 +54,7 @@ function Project({ project }) {
         </div>
       </div>
       <div>
-        {image && project.articleUrl ? <DelayedLink href={project.articleUrl}>{image}</DelayedLink> : image}
+        {image && project.articleUrl ? <DelayedLink className="cover" href={project.articleUrl}>{image}</DelayedLink> : image && <div className="cover">{image}</div>}
         {hasCaption && (
           <div className="caption">
             <strong>{project.highlight}</strong>

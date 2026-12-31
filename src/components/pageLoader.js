@@ -4,7 +4,7 @@ const groups = [
   ["title", "h1", 430],
   ["intro", ".hero p", 365],
   ["action", ".actions > *, .btn, .out, .textLink, .filter, .techPicker > button", 120],
-  ["image", "img", 240],
+  ["image", ".cover, img", 240],
   ["heading", "h2, h3", 210],
   ["text", "p, li, figcaption, .entry b, .resume .hero h1 + div, .resume .hero p + div, .projects .hero p + div, .resume .hero .mb-2", 340],
   ["detail", ".caption, .pr, .meta, .tags, .entry .date, .detail, .contents a, dl > div, form label, .brand, small, .resume .cursor-grab", 185],

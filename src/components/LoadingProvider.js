@@ -10,6 +10,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { useMotion } from "./Motion";
 import Loader from "@/components/Loader";
 import { pageLoader } from "./pageLoader";
 import "./pageLoader.css";
@@ -18,6 +19,7 @@ const LoadingCtx = createContext({ show: () => {} });
 
 export function LoadingProvider({ children }) {
   const pathname = usePathname();
+  const { reduced } = useMotion();
   const loader = useRef(null);
 
   function hide() {
@@ -26,14 +28,19 @@ export function LoadingProvider({ children }) {
 
   const show = useCallback(() => {
     loader.current?.stop();
-    if (!document.querySelector("main.portfolio")) return;
+    if (reduced || !document.querySelector("main.portfolio")) return;
 
     loader.current = new Loader({
       ...pageLoader,
+      enabled: !reduced,
       onStop: () => { loader.current = null; },
     });
     loader.current.start();
-  }, []);
+  }, [reduced]);
+
+  useLayoutEffect(() => {
+    if (reduced) hide();
+  }, [reduced]);
 
   // Back and forward don't go through DelayedLink. Take the copy before
   // the browser restores the scroll position for the previous page.

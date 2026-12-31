@@ -49,8 +49,10 @@ export default async function ProjectPage({ params }) {
           {project.projectGithub && <a className="btn line" href={project.projectGithub} target="_blank" rel="noreferrer">Source code<Github size={16} /></a>}
         </div>
         {project.projectImage && (
-          <Image src={project.projectImage} alt={`${project.projectName} project preview`}
-            width={1024} height={480} unoptimized priority className="storyPic" />
+          <div className="cover">
+            <Image src={project.projectImage} alt={`${project.projectName} project preview`}
+              width={1024} height={480} unoptimized priority className="storyPic" />
+          </div>
         )}
       </div>
     </section>

@@ -10,7 +10,7 @@ export default function Footer() {
       <div className="wrap">
         <div>
           <Logo className="brand" />
-          <small className="block text-neutral-400">© {new Date().getFullYear()} My Portfolio</small>
+          <small className="block text-neutral-400">© {new Date().getFullYear()} Alexander Hellstén</small>
         </div>
         <div className="actions">
           <DelayedLink href="/#work">Work</DelayedLink>

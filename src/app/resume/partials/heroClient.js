@@ -35,7 +35,10 @@ export default function Hero({
               Full Stack Developer
             </div>
             <p className="mt-5 text-md md:text-lg lg:w-full">
-              Self-taught developer with 5+ years of experience building innovative web applications and digital solutions. Specialized in modern JavaScript frameworks, Unity development, and user-centered design.
+              I’ve been programming for over five years, mostly building web apps
+              with React and Next.js and making games in Unity. I’ve led small
+              game jam teams and written tools I use across projects. I’m now
+              looking for my first paid developer role.
             </p>
             {showDownload && (
               <>
@@ -77,7 +80,7 @@ export default function Hero({
                 </a>
                 <div className="flex items-center gap-3">
                   <Phone size={16}></Phone>
-                  +46 070 473 58 86
+                  +46 70 473 58 86
                 </div>
                 <a
                   className="flex items-center gap-3 hover:text-white"

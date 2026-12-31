@@ -15,8 +15,8 @@ export default function Contact({ showDownload = true }) {
       <div className="wrap pad">
         <h2>Ready to work together?</h2>
         <p>
-          I&apos;m always interested in new opportunities and exciting projects.
-          Let&apos;s discuss how we can bring your ideas to life.
+          I’m based in Sweden and open to remote work. If you’re hiring
+          or could use a hand with a project, I’d love to hear what you’re building.
         </p>
         <div className="actions">
           <DelayedLink className="btn" href={showDownload ? "/contact" : "mailto:alexanderhellsten7@gmail.com"}>

@@ -23,9 +23,8 @@ export default function Contact() {
           <div>
             <h2>Send me a message</h2>
             <p>
-              Fill out the form below and I&apos;ll get back to you as soon as
-              possible. I&apos;m excited to learn about your project and discuss
-              how we can work together.
+              A couple of lines about what you’re working on is plenty.
+              If there’s something I can try out, send me a link as well.
             </p>
             <ContactForm />
           </div>

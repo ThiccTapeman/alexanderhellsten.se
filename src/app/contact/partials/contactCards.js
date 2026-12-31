@@ -23,7 +23,7 @@ export default function ContactCards() {
         copy
         text="0704735886"
         title={"Phone"}
-        value="+46 070 473 58 86">
+        value="+46 70 473 58 86">
         <Phone size={20}></Phone>
       </ContactCard>
       <ContactCard

@@ -10,9 +10,9 @@ export default async function Hero() {
         <div className="eyebrow">Alexander Hellstén</div>
         <h1>Projects</h1>
         <p>
-          A showcase of my creative and technical work, featuring web
-          applications, mobile apps, and innovative digital solutions built with
-          modern technologies.
+          Some of these took a weekend. Others I still work on years later.
+          I’ve written a bit about how they work, what I did on the team
+          and what I’d do differently if I started over.
         </p>
         <div className="mt-5 text-sm text-neutral-300">{count} projects · {technologies.length} technologies</div>
       </div>

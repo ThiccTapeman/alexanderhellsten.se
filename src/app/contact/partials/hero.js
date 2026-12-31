@@ -15,9 +15,8 @@ export default function Hero() {
         <div className="eyebrow">Contact</div>
         <h1>Let&apos;s Work Together</h1>
         <p>
-          I&apos;m always interested in new opportunities, exciting projects,
-          and meaningful collaborations. Whether you have a project in mind or
-          just want to say hello, I&apos;d love to hear from you.
+          Need a developer for your team, a hand with an existing project
+          or just want to ask how I got the page to float? Feel free to get in touch.
         </p>
         <div className="actions text-sm">
           <div className="flex items-center gap-2">

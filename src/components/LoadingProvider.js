@@ -11,7 +11,8 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Loader from "@/components/Loader";
-import "./loader.css";
+import { pageLoader } from "./pageLoader";
+import "./pageLoader.css";
 
 const LoadingCtx = createContext({ show: () => {} });
 
@@ -28,7 +29,10 @@ export function LoadingProvider({ children }) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!document.querySelector("main.portfolio")) return;
 
-    loader.current = new Loader(() => { loader.current = null; });
+    loader.current = new Loader({
+      ...pageLoader,
+      onStop: () => { loader.current = null; },
+    });
     loader.current.start();
   }, []);
 

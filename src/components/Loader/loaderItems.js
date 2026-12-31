@@ -1,16 +1,3 @@
-// The order also determines where the items end up while floating.
-const groups = [
-  ["label", ".eyebrow", 250],
-  ["title", "h1", 430],
-  ["intro", ".hero p", 365],
-  ["action", ".actions > *, .btn, .out, .textLink, .filter, .techPicker > button", 120],
-  ["image", "img", 240],
-  ["heading", "h2, h3", 210],
-  ["text", "p, li, figcaption, .entry b, .resume .hero h1 + div, .resume .hero p + div, .projects .hero p + div, .resume .hero .mb-2", 340],
-  ["detail", ".caption, .pr, .meta, .tags, .entry .date, .detail, .contents a, dl > div, form label, .brand, small, .resume .cursor-grab", 185],
-];
-const selector = groups.map(([, items]) => items).join(", ");
-
 // Keep the original line breaks while removing and typing the text.
 function getLetters(element) {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -19,6 +6,8 @@ function getLetters(element) {
   while ((node = walker.nextNode())) {
     if (node.data.trim() && !node.parentElement.closest("svg, textarea, .sr-only")) nodes.push(node);
   }
+
+  if (!nodes.length) return null;
 
   let length = 0;
   const parts = [];
@@ -54,9 +43,9 @@ function getLetters(element) {
   };
 }
 
-// Copy the parent classes for selectors like .project h3 and .hero p.
+// Copy the parent classes for styles inherited from the original layout.
 // Only the visible element itself needs a position and size.
-function copyElement(source, layer, bounds) {
+function copyElement(source, layer, bounds, container) {
   const element = source.cloneNode(true);
   for (const child of [element, ...element.querySelectorAll("[id], input, textarea")]) {
     child.removeAttribute("id");
@@ -77,7 +66,7 @@ function copyElement(source, layer, bounds) {
   });
 
   let copy = element;
-  for (let parent = source.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+  for (let parent = source.parentElement; parent && parent !== document.body && parent !== container; parent = parent.parentElement) {
     const container = document.createElement("div");
     container.className = parent.className;
     container.style.display = "contents";
@@ -88,10 +77,10 @@ function copyElement(source, layer, bounds) {
   return element;
 }
 
-function getBounds(source) {
+export function getBounds(source, trim) {
   const bounds = source.getBoundingClientRect();
   // Block headings can be a lot wider than their text.
-  if (source.matches("h1, h2, h3, .eyebrow") && bounds.width) {
+  if (trim && bounds.width) {
     const range = document.createRange();
     range.selectNodeContents(source);
     const text = range.getBoundingClientRect();
@@ -101,51 +90,36 @@ function getBounds(source) {
   return bounds;
 }
 
-function getBackground(main, layer) {
-  const background = document.createElement("div");
-  background.className = "loaderBackground";
-  const bounds = main.getBoundingClientRect();
-  const top = Math.max(0, bounds.top);
-  background.style.top = top + "px";
-  background.style.height = Math.min(bounds.bottom, window.innerHeight) - top + "px";
-  background.style.opacity = 0;
-
-  for (const section of main.querySelectorAll(".hero, .dark")) {
-    const rect = section.getBoundingClientRect();
-    if (rect.bottom <= 0 || rect.top >= window.innerHeight) continue;
-    const band = document.createElement("div");
-    const start = Math.max(rect.top, top);
-    band.style.top = start - top + "px";
-    band.style.height = Math.min(rect.bottom, window.innerHeight) - start + "px";
-    background.appendChild(band);
-  }
-  layer.prepend(background);
-  return background;
+function getChildren(container) {
+  return Array.from(container.children, (source) => ({ source }));
 }
 
 /** Get a copy of what's on screen without changing anything on the page. */
-export function getPage(layer, top) {
-  const main = Array.from(document.querySelectorAll("main.portfolio")).find((page) => page.getClientRects().length);
-  if (!main) return null;
+export function getPage(loader) {
+  const { layer, container, options, top, width, height } = loader;
+  const getTargets = options.getTargets || getChildren;
+  const targets = getTargets(container || document.body);
+  if (!targets) return null;
 
   const items = [];
-  const background = getBackground(main, layer);
-  const footer = document.querySelector("footer.siteFooter");
-  const elements = [...main.querySelectorAll(selector)];
-  if (footer) elements.push(...footer.querySelectorAll(selector));
-  for (const source of elements) {
-    if (source.parentElement.closest(selector)) continue;
-    const bounds = getBounds(source);
-    if (!bounds.width || !bounds.height || bounds.bottom <= top || bounds.top >= window.innerHeight) continue;
-    if (bounds.right <= 0 || bounds.left >= window.innerWidth) continue;
+  const background = options.getBackground?.(layer);
+  const area = layer.getBoundingClientRect();
+  for (const target of targets) {
+    const { source, trim, light, index = 0 } = target;
+    if (layer.contains(source)) continue;
 
-    const index = groups.findIndex(([, selectors]) => source.matches(selectors));
-    const [type, , width] = groups[index];
-    const element = copyElement(source, layer, bounds);
+    const bounds = getBounds(source, trim);
+    if (!bounds.width || !bounds.height || bounds.bottom <= Math.max(0, area.top + top)) continue;
+    if (bounds.top >= Math.min(window.innerHeight, area.bottom)) continue;
+    if (bounds.right <= Math.max(0, area.left) || bounds.left >= Math.min(window.innerWidth, area.right)) continue;
+
+    bounds.x -= area.left;
+    bounds.y -= area.top;
+    const element = copyElement(source, layer, bounds, container);
+    const type = target.type || (source.matches("img") ? "image" : "text");
     const image = type === "image";
-    const light = !image && !source.closest(".hero, .dark, footer, .btn");
     const maxHeight = image ? 135 : 95;
-    const maxWidth = Math.min(width, window.innerWidth * (image ? .39 : .78));
+    const maxWidth = Math.min(target.width || 340, width * (image ? .39 : .78));
     const scale = Math.min(.85, maxWidth / bounds.width, maxHeight / bounds.height);
 
     items.push({
@@ -153,7 +127,7 @@ export function getPage(layer, top) {
       x: bounds.left + bounds.width / 2,
       y: bounds.top + bounds.height / 2,
       cropTop: Math.max(0, top - bounds.top),
-      cropBottom: Math.max(0, bounds.bottom - window.innerHeight),
+      cropBottom: Math.max(0, bounds.bottom - height),
       width: bounds.width * scale,
       height: bounds.height * scale,
       write: image ? null : getLetters(element),

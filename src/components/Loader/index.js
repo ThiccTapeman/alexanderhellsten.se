@@ -7,6 +7,7 @@
  */
 
 import { getPage } from "./loaderItems";
+import "./loader.css";
 
 // Times in seconds
 const liftTime = .74;
@@ -26,18 +27,25 @@ function lerp(from, to, amount) {
   return from + (to - from) * amount;
 }
 
-/** Floats the visible content between two pages while the next one loads. */
+/**
+ * Floats visible items while their content changes.
+ * By default each direct child of the container is an item.
+ * @example
+ * const loader = new Loader({ container: list, background: "Canvas" });
+ * loader.start();
+ * list.replaceChildren(...results);
+ * loader.changePage();
+ */
 export default class Loader {
-  constructor(onStop) {
-    this.onStop = onStop;
+  constructor(options = {}) {
+    this.options = options;
+    this.container = options.container;
+    this.onStop = options.onStop;
     this.layer = document.createElement("div");
     this.layer.className = "pageLoader";
     this.layer.setAttribute("aria-hidden", "true");
+    this.layer.style.background = options.background || "Canvas";
     this.images = [];
-
-    this.top = document.querySelector(".siteHeader").getBoundingClientRect().bottom;
-    this.centerX = document.documentElement.clientWidth / 2;
-    this.centerY = (window.innerHeight + this.top) / 2;
 
     this.time = 0;
     this.swap = Infinity;
@@ -48,12 +56,26 @@ export default class Loader {
 
   /** Called before navigation, while the old page is still visible. */
   start() {
-    this.current = getPage(this.layer, this.top);
+    if (this.options.enabled === false) return this.stop();
+    if (this.container) {
+      this.layer.style.position = "absolute";
+      if (getComputedStyle(this.container).position === "static") {
+        this.position = this.container.style.position;
+        this.container.style.position = "relative";
+      }
+    }
+    (this.container || document.body).appendChild(this.layer);
+    this.width = this.layer.clientWidth;
+    this.height = this.layer.clientHeight;
+    this.top = this.options.top?.() || 0;
+    this.centerX = this.width / 2;
+    this.centerY = (this.height + this.top) / 2;
+
+    this.current = getPage(this);
     if (!this.current) return this.stop();
 
     this.items = this.current.items.map((from) => ({ from, type: from.type }));
     this.arrange();
-    document.body.appendChild(this.layer);
     this.started = performance.now();
 
     // Don't leave the loader over the page if navigation is cancelled.
@@ -67,10 +89,11 @@ export default class Loader {
 
   /** Match each item with the same type of content on the new page. */
   changePage() {
-    if (!this.layer.isConnected) return;
+    if (this.stopped) return;
     if (this.next) return this.stop();
 
-    this.next = getPage(this.layer, this.top);
+    if (!this.layer.isConnected) (this.container || document.body).appendChild(this.layer);
+    this.next = getPage(this);
     if (!this.next) return this.stop();
 
     this.swap = Math.max(liftTime, this.time);
@@ -134,7 +157,8 @@ export default class Loader {
     }
 
     for (const row of rows) height += row.height + gap;
-    const scale = Math.min(1, (window.innerHeight - this.top) * .82 / height);
+    if (!rows.length) return;
+    const scale = Math.min(1, (this.height - this.top) * .82 / height);
     let y = this.centerY - (height - gap) * scale / 2;
 
     for (const row of rows) {
@@ -180,8 +204,8 @@ export default class Loader {
     this.layer.style.opacity = 1 - smooth(progress(this.time, this.release + .53, .06));
     const fade = smooth(progress(this.time, .12, .49));
     const reveal = smooth(progress(this.time, this.release + .05, .41));
-    this.current.background.style.opacity = 1 - fade;
-    if (this.next) this.next.background.style.opacity = reveal;
+    if (this.current.background) this.current.background.style.opacity = 1 - fade;
+    if (this.next?.background) this.next.background.style.opacity = reveal;
 
     for (let i = 0; i < this.items.length; i++) {
       this.updateItem(this.items[i], i, fade, reveal);
@@ -255,12 +279,15 @@ export default class Loader {
 
   /** Remove the copies and let the actual page take over. */
   stop() {
+    if (this.stopped) return;
+    this.stopped = true;
     cancelAnimationFrame(this.frame);
     clearTimeout(this.timeout);
     window.removeEventListener("keydown", this.stop);
     window.removeEventListener("wheel", this.stop);
     window.removeEventListener("touchmove", this.stop);
     this.layer.remove();
-    this.onStop();
+    if (this.position !== undefined) this.container.style.position = this.position;
+    this.onStop?.();
   }
 }

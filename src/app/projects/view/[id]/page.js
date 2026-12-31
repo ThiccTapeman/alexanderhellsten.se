@@ -1,4 +1,4 @@
-import Link from "next/link";
+import DelayedLink from "@/components/DelayedLink";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Github } from "lucide-react";
@@ -28,7 +28,7 @@ export default async function ProjectPage({ params }) {
   return <main className="portfolio article">
     <section className="hero">
       <div className="wrap">
-        <Link href="/projects" className="out"><ArrowLeft size={16} />All projects</Link>
+        <DelayedLink href="/projects" className="out"><ArrowLeft size={16} />All projects</DelayedLink>
         <div className="meta">
           {project.projectType} <b>/</b> {project.projectDate}
           {project.independent && <span>Independent project</span>}
@@ -65,7 +65,7 @@ export default async function ProjectPage({ params }) {
     <ProjectSections sections={sections} />
     <div className="wrap pad flex flex-wrap gap-4 items-center justify-between border-t border-black/10">
       <div><h2>Explore more work</h2><p>More projects, ideas, and experiments.</p></div>
-      <Link href="/projects" className="btn">All projects<ArrowUpRight size={16} /></Link>
+      <DelayedLink href="/projects" className="btn">All projects<ArrowUpRight size={16} /></DelayedLink>
     </div>
   </main>;
 }

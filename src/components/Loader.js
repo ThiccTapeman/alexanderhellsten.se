@@ -6,28 +6,261 @@
  *
  */
 
+import { getPage } from "./loaderItems";
 
-// Loader with a horizontal "curtain" effect
-export default function Loader({ visible }) {
-  return (
-    <div aria-hidden="true" className="w-screen h-screen fixed left-0 top-0 z-50 flex pointer-events-none">
-      <div
-        className={
-          "w-full h-full md:h-1/2 origin-bottom bg-white z-50 absolute bottom-0 transition-transform duration-300 motion-reduce:transition-none " +
-          (visible ? "scale-y-100" : "scale-y-0")
-        }></div>
-      <div
-        className={
-          "w-full h-1/2 origin-top bg-white z-50 absolute top-0 transition-transform duration-300 motion-reduce:transition-none hidden md:block " +
-          (visible ? "scale-y-100" : "scale-y-0")
-        }></div>
-      <div
-        className={
-          "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 transition duration-300 " +
-          (visible ? "opacity-100" : "opacity-0")
-        }>
-        {visible && <div className="flex gap-1.5">{[0, 1, 2].map((dot) => <span key={dot} className="h-2.5 w-2.5 rounded-full bg-black animate-bounce motion-reduce:animate-none" style={{ animationDelay: `${dot * 100}ms` }} />)}</div>}
-      </div>
-    </div>
-  );
+// Times in seconds
+const liftTime = .74;
+const swapTime = 1.35;
+const returnTime = .59;
+const imageDelay = .34;
+
+function progress(time, start, duration) {
+  return Math.max(0, Math.min(1, (time - start) / duration));
+}
+
+function smooth(value) {
+  return value * value * (3 - 2 * value);
+}
+
+function lerp(from, to, amount) {
+  return from + (to - from) * amount;
+}
+
+/** Floats the visible content between two pages while the next one loads. */
+export default class Loader {
+  constructor(onStop) {
+    this.onStop = onStop;
+    this.layer = document.createElement("div");
+    this.layer.className = "pageLoader";
+    this.layer.setAttribute("aria-hidden", "true");
+    this.images = [];
+
+    this.top = document.querySelector(".siteHeader").getBoundingClientRect().bottom;
+    this.centerX = document.documentElement.clientWidth / 2;
+    this.centerY = (window.innerHeight + this.top) / 2;
+
+    this.time = 0;
+    this.swap = Infinity;
+    this.release = Infinity;
+    this.update = this.update.bind(this);
+    this.stop = this.stop.bind(this);
+  }
+
+  /** Called before navigation, while the old page is still visible. */
+  start() {
+    this.current = getPage(this.layer, this.top);
+    if (!this.current) return this.stop();
+
+    this.items = this.current.items.map((from) => ({ from, type: from.type }));
+    this.arrange();
+    document.body.appendChild(this.layer);
+    this.started = performance.now();
+
+    // Don't leave the loader over the page if navigation is cancelled.
+    this.timeout = setTimeout(this.stop, 8000);
+    window.addEventListener("keydown", this.stop);
+    window.addEventListener("wheel", this.stop);
+    window.addEventListener("touchmove", this.stop);
+    this.layer.addEventListener("pointerdown", this.stop);
+    this.update(this.started);
+  }
+
+  /** Match each item with the same type of content on the new page. */
+  changePage() {
+    if (!this.layer.isConnected) return;
+    if (this.next) return this.stop();
+
+    this.next = getPage(this.layer, this.top);
+    if (!this.next) return this.stop();
+
+    this.swap = Math.max(liftTime, this.time);
+    this.release = this.swap + swapTime;
+    this.nextImage = this.swap + .1;
+
+    for (const to of this.next.items) {
+      let item = this.items.find((item) => !item.to && item.type === to.type);
+      if (!item) {
+        item = { type: to.type };
+        this.items.push(item);
+      }
+      item.to = to;
+      item.sameText = item.from?.element.textContent === to.element.textContent;
+
+      if (to.image) {
+        this.images.push(item);
+        to.element.loading = "eager";
+        to.element.decode().then(() => {
+          item.ready = true;
+        }).catch(() => {
+          // Let the other images finish if this one failed to load.
+          item.to.element.remove();
+          item.ready = true;
+        });
+      }
+    }
+    this.arrange();
+  }
+
+  // ------------------------------------ //
+  // Positioning                          //
+  // ------------------------------------ //
+
+  // Fit the items around the center of the screen, keeping space for both
+  // the old and new content so they don't overlap when the text changes.
+  arrange() {
+    const rows = [];
+    const width = Math.min(this.centerX * 1.72, 685);
+    const gap = Math.min(22, width * .045);
+    let height = 0;
+
+    this.items.sort((a, b) => (a.from || a.to).index - (b.from || b.to).index);
+    for (const item of this.items) {
+      const { from, to, type } = item;
+      item.width = Math.max(from?.width || 0, to?.width || 0);
+      const itemHeight = Math.max(from?.height || 0, to?.height || 0);
+      const separate = type === "title" || type === "label";
+      const image = type === "image";
+      let row = rows.at(-1);
+
+      if (!row || separate || row.separate || image !== row.image || row.width + gap + item.width > width) {
+        row = { items: [], height: 0, width: 0, separate, image };
+        rows.push(row);
+      }
+
+      if (row.items.length) row.width += gap;
+      row.width += item.width;
+      row.height = Math.max(row.height, itemHeight);
+      row.items.push(item);
+    }
+
+    for (const row of rows) height += row.height + gap;
+    const scale = Math.min(1, (window.innerHeight - this.top) * .82 / height);
+    let y = this.centerY - (height - gap) * scale / 2;
+
+    for (const row of rows) {
+      let x = this.centerX - row.width * scale / 2;
+      for (const item of row.items) {
+        // The route can finish loading after the items have settled.
+        if (this.time > .12) item.previous = item.position;
+        item.position = { x: x + item.width * scale / 2, y: y + row.height * scale / 2, scale };
+        x += (item.width + gap) * scale;
+      }
+      y += (row.height + gap) * scale;
+    }
+  }
+
+  move(item, x, y, scale, angle, opacity, invert, crop) {
+    const style = item.element.style;
+    style.opacity = opacity;
+    style.transform = `translate3d(${x - item.x}px, ${y - item.y}px, 0) rotate(${angle}deg) scale(${scale})`;
+    if (item.cropTop || item.cropBottom) {
+      style.clipPath = crop ? `inset(${item.cropTop * crop}px -6px ${item.cropBottom * crop}px -6px)` : "";
+    }
+    if (item.light) style.filter = invert ? "invert(1) hue-rotate(180deg)" : "";
+  }
+
+  // ------------------------------------ //
+  // Animation                            //
+  // ------------------------------------ //
+
+  update(now) {
+    this.time = Math.max(0, (now - this.started) / 1000);
+    if (this.time >= this.release + returnTime) return this.stop();
+
+    // Keep floating if the next image isn't ready yet.
+    if (this.images.length && this.time >= this.nextImage) {
+      if (this.images[0].ready) {
+        const image = this.images.shift();
+        image.swap = this.time;
+        this.nextImage = this.time + imageDelay;
+      }
+      this.release = Math.max(this.release, this.time + .58);
+    }
+
+    this.layer.style.opacity = 1 - smooth(progress(this.time, this.release + .53, .06));
+    const fade = smooth(progress(this.time, .12, .49));
+    const reveal = smooth(progress(this.time, this.release + .05, .41));
+    this.current.background.style.opacity = 1 - fade;
+    if (this.next) this.next.background.style.opacity = reveal;
+
+    for (let i = 0; i < this.items.length; i++) {
+      this.updateItem(this.items[i], i, fade, reveal);
+    }
+    this.frame = requestAnimationFrame(this.update);
+  }
+
+  updateItem(item, index, fade, reveal) {
+    const { from, to, position, type } = item;
+    const time = this.time;
+    const delay = (index % 6) * .014;
+    const lift = progress(time, delay, .22);
+    const gather = smooth(progress(time, .12 + delay, .54));
+    const drop = progress(time, this.release + delay, .49);
+    const settle = 1 - Math.pow(1 - drop, 3) * (1 + 2.2 * drop);
+
+    const previous = item.previous || position;
+    const adjust = smooth(progress(time, this.swap, .38));
+    const phase = index * 2.4;
+    const x = lerp(previous.x, position.x, adjust) + Math.sin(time * 2.4 + phase) * 7;
+    const y = lerp(previous.y, position.y, adjust) + Math.sin(time * 3.3 + phase) * 8;
+    const scale = lerp(previous.scale, position.scale, adjust);
+    const angle = (type === "title" ? 1 : 3.4) * Math.sin(phase + 1) + Math.sin(time * 2.6 + phase);
+
+    const image = type === "image";
+    const start = this.swap + delay;
+    const eraseTime = type === "title" ? .44 : .33;
+    const erase = progress(time, start, eraseTime);
+    const writeAt = start + (from ? eraseTime : .08);
+    const imageStart = to ? item.swap ?? Infinity : start;
+    let change = smooth(progress(time, writeAt - .07, .14));
+    if (item.sameText) change = smooth(progress(time, start, .26));
+    if (image) change = smooth(progress(time, imageStart, .31));
+    const bounce = image ? Math.sin(change * Math.PI) : 0;
+
+    if (from && change < 1) {
+      if (!item.sameText) from.write?.(1 - erase);
+      const rise = 24 * (1 - Math.pow(1 - lift, 3));
+      const size = lerp(1 + .022 * Math.sin(lift * Math.PI), from.scale * scale, gather);
+      const shrink = to ? 0 : change;
+      const left = lerp(from.x, x, gather);
+      const top = lerp(from.y - rise, y, gather) - Math.sin(gather * Math.PI) * 14;
+      this.move(from, lerp(left, this.centerX, shrink), lerp(top, this.centerY, shrink) - bounce * 11,
+        size * (1 - shrink) * (1 - bounce * .07), angle * lift - bounce * 3, 1 - change, fade > .52, 1 - gather);
+    } else if (from) {
+      from.element.style.opacity = 0;
+    }
+
+    if (!to || (image && !item.swap)) return;
+    if (!item.sameText) {
+      const duration = type === "title" ? .89 : .98;
+      to.write?.(progress(time, writeAt, duration));
+    }
+
+    let left = x, top = y + bounce * 12;
+    let opacity = change, rotation = angle + bounce * 3;
+    if (!from) {
+      // Extra items fall in from the top and bounce once before settling.
+      const arrival = image ? imageStart : this.swap - .14 + (index % 7) * .057;
+      const fall = progress(time, arrival, .52);
+      const distance = Math.min(1, Math.pow(fall / .74, 2));
+      left = lerp(this.centerX + Math.sin(phase) * this.centerX * .6, x, distance);
+      top = lerp(-to.height, y, distance) + 15 * Math.sin(progress(fall, .74, .26) * Math.PI);
+      rotation += 12 * Math.cos(phase) * (1 - fall);
+      opacity = smooth(progress(fall, .02, .2));
+    }
+
+    this.move(to, lerp(left, to.x, settle), lerp(top, to.y, settle) - 13 * Math.sin(drop * Math.PI),
+      lerp(to.scale * scale, 1, settle), rotation * (1 - settle), opacity, reveal < .48, settle);
+  }
+
+  /** Remove the copies and let the actual page take over. */
+  stop() {
+    cancelAnimationFrame(this.frame);
+    clearTimeout(this.timeout);
+    window.removeEventListener("keydown", this.stop);
+    window.removeEventListener("wheel", this.stop);
+    window.removeEventListener("touchmove", this.stop);
+    this.layer.remove();
+    this.onStop();
+  }
 }

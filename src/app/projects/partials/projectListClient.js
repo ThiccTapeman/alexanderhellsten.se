@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import Image from "next/image";
-import Link from "next/link";
+import DelayedLink from "@/components/DelayedLink";
 import { trackEvent } from "@/lib/analytics";
 import { filterProjects } from "@/lib/project-list.mjs";
 import { skipImageOptimization } from "@/lib/image-config.mjs";
@@ -93,12 +93,12 @@ function Project({ project, showLinks, showDescription }) {
 
   return (
     <article className="project">
-      {image && article ? <Link className="cover" href={article}>{image}</Link> : image}
+      {image && article ? <DelayedLink className="cover" href={article}>{image}</DelayedLink> : image}
       <div className="meta">
         {project.projectType}
         <span className="date">{project.projectDate}</span>
       </div>
-      <h3>{article ? <Link href={article}>{name}</Link> : name}</h3>
+      <h3>{article ? <DelayedLink href={article}>{name}</DelayedLink> : name}</h3>
       {showDescription && <p>{project.projectDescription || "No description provided."}</p>}
       {!showLinks && project.projectHomepage && (
         <a href={project.projectHomepage} target="_blank" rel="noreferrer" className="underline">{project.projectHomepage}</a>
@@ -108,7 +108,7 @@ function Project({ project, showLinks, showDescription }) {
       </div>
       {showLinks && (
         <div className="actions">
-          {article && <Link href={article} className="btn">Read article <ArrowRight size={16} /></Link>}
+          {article && <DelayedLink href={article} className="btn">Read article <ArrowRight size={16} /></DelayedLink>}
           {project.projectHomepage && (
             <a className="textLink" href={project.projectHomepage} target="_blank" rel="noreferrer">
               Visit <ArrowUpRight size={16} />

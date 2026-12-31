@@ -8,78 +8,76 @@
 
 "use client";
 
-import { createContext, useContext, useState, useEffect, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Loader from "@/components/Loader";
+import "./loader.css";
 
-const LoadingCtx = createContext({
-  show: () => {},
-  hide: () => {},
-  showFor: async () => {},
-});
+const LoadingCtx = createContext({ show: () => {} });
 
-// Handles when to show the loader.
-export function LoadingProvider({
-  children,
-  initialDelay = 0,
-  betweenDelay = 800,
-}) {
+export function LoadingProvider({ children }) {
   const pathname = usePathname();
-  const [visible, setVisible] = useState(initialDelay > 0);
-  const timerRef = useRef(null);
-  const firstRouteRef = useRef(true);
-
-  // Show loader on initial mount.
-  useEffect(() => {
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setVisible(false), initialDelay);
-    return () => clearTimeout(timerRef.current);
-  }, [initialDelay]);
-
-  // Show loader on route change (except for the initial mount)
-  useEffect(() => {
-    // Skips the initial mount
-    if (firstRouteRef.current) {
-      firstRouteRef.current = false;
-      return;
-    }
-
-    clearTimeout(timerRef.current);
-    setVisible(true);
-    timerRef.current = setTimeout(() => setVisible(false), betweenDelay);
-    return () => clearTimeout(timerRef.current);
-  }, [pathname, betweenDelay]);
-
-  function show() {
-    clearTimeout(timerRef.current);
-    setVisible(true);
-  }
+  const loader = useRef(null);
 
   function hide() {
-    clearTimeout(timerRef.current);
-    setVisible(false);
+    loader.current?.stop();
   }
 
-  function showFor(ms) {
-    clearTimeout(timerRef.current);
-    setVisible(true);
-    return new Promise((resolve) => {
-      timerRef.current = setTimeout(() => {
-        setVisible(false);
-        resolve();
-      }, ms);
-    });
-  }
+  const show = useCallback(() => {
+    loader.current?.stop();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!document.querySelector("main.portfolio")) return;
 
-  return (
-    <LoadingCtx.Provider value={{ show, hide, showFor }}>
-      <Loader visible={visible} />
-      {children}
-    </LoadingCtx.Provider>
-  );
+    loader.current = new Loader(() => { loader.current = null; });
+    loader.current.start();
+  }, []);
+
+  // Back and forward don't go through DelayedLink. Take the copy before
+  // the browser restores the scroll position for the previous page.
+  useEffect(() => {
+    function onNavigate(event) {
+      if (event.navigationType !== "traverse" || !event.destination.sameDocument) return;
+      if (new URL(event.destination.url).pathname !== pathname) show();
+    }
+
+    function onHistoryChange() {
+      if (window.location.pathname !== pathname) show();
+    }
+
+    if (window.navigation) {
+      window.navigation.addEventListener("navigate", onNavigate);
+      return () => window.navigation.removeEventListener("navigate", onNavigate);
+    }
+
+    window.addEventListener("popstate", onHistoryChange, true);
+    return () => window.removeEventListener("popstate", onHistoryChange, true);
+  }, [pathname, show]);
+
+  useLayoutEffect(() => {
+    const transition = loader.current;
+    if (!transition) return;
+
+    // Let Next restore the scroll position before measuring the new page.
+    const frame = requestAnimationFrame(() => transition.changePage());
+    return () => cancelAnimationFrame(frame);
+  }, [pathname]);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    window.addEventListener("resize", hide);
+    window.addEventListener("pagehide", hide);
+    reducedMotion.addEventListener("change", hide);
+    return () => {
+      hide();
+      window.removeEventListener("resize", hide);
+      window.removeEventListener("pagehide", hide);
+      reducedMotion.removeEventListener("change", hide);
+    };
+  }, []);
+
+  return <LoadingCtx.Provider value={{ show }}>{children}</LoadingCtx.Provider>;
 }
 
-// Custom hook for accessing loader controls from context
 export function useLoading() {
   return useContext(LoadingCtx);
 }

@@ -6,6 +6,7 @@
  *
  */
 
+import DelayedLink from "@/components/DelayedLink";
 import { Download, Mail, SquareArrowOutUpRight } from "lucide-react";
 
 export default function Contact({ showDownload = true }) {
@@ -18,9 +19,9 @@ export default function Contact({ showDownload = true }) {
           Let&apos;s discuss how we can bring your ideas to life.
         </p>
         <div className="actions">
-          <a className="btn" href={showDownload ? "/contact" : "mailto:alexanderhellsten7@gmail.com"}>
+          <DelayedLink className="btn" href={showDownload ? "/contact" : "mailto:alexanderhellsten7@gmail.com"}>
             <Mail size={16} /> Get in touch
-          </a>
+          </DelayedLink>
           {showDownload ? (
             <a className="btn line" href="/_Alexander_Hellsten_Resume.pdf" download>
               <Download size={16} /> Download résumé

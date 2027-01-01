@@ -12,9 +12,9 @@ import Hero from "./partials/hero";
 import Contact from "./partials/contact";
 
 export const metadata = {
-  title: "Contact | Alexander Hellstén",
+  title: "Contact Alexander Hellstén | Web & Game Developer",
   description:
-    "Contact Alexander Hellstén to discuss software development projects, job opportunities, and collaborations. Get in touch using his contact form or social profiles.",
+    "I’m a web and game developer based in Sweden. Get in touch about remote roles or freelance work with React, Next.js, Unity or Minecraft mods.",
   alternates: {
     canonical: "https://alexanderhellsten.se/contact",
   },

@@ -13,6 +13,7 @@ export function featuredProjects(entries, projects) {
 
     featured.push({
       ...entry,
+      results: project?.results,
       title: entry.title || project?.projectName || "",
       description: entry.description || project?.projectDescription || "",
       label: entry.label || project?.projectType || "",

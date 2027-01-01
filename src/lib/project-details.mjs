@@ -1,3 +1,4 @@
+import { modrinthKey, newResult } from "./results.mjs";
 import { z } from "zod";
 import { isImageUrl } from "./image-config.mjs";
 
@@ -10,7 +11,26 @@ const httpsUrl = z.string().trim().max(2048).refine((value) => {
 const picture = z.object({ src: imageUrl, alt: short.min(1, "Describe the image for screen readers."), caption: short }).strict();
 const common = { id: z.string().min(1).max(100).regex(/^[\w-]+$/), title: short.min(1), body: prose };
 
+const result = z.object({
+  id: common.id, label: short.min(1), value: short,
+  extra: z.array(short).max(4), featured: z.boolean(), cardLabel: short.max(80),
+  modrinth: short.refine(modrinthKey, "Enter a Modrinth mod URL, slug or ID.").nullable(),
+}).strict().refine((row) => !!row.value !== !!row.modrinth, "Choose a value or a Modrinth mod.");
+
+const results = z.object({
+  ...common, type: z.literal("results"), icon: z.string().trim().max(16),
+  date: z.union([z.literal(""), z.iso.date()]),
+  layout: z.enum(["text", "table", "stats"]),
+  columns: z.array(short.min(1)).min(2).max(6),
+  rows: z.array(result).min(1).max(50),
+}).strict().refine((section) => {
+  if (section.rows.some(row => row.extra.length !== section.columns.length - 2)) return false;
+  if (section.date && section.rows.some(row => row.modrinth)) return false;
+  return new Set(section.rows.map(row => row.id)).size === section.rows.length;
+}, "Dated results need fixed values and each row needs a unique ID.");
+
 export const projectSectionSchema = z.discriminatedUnion("type", [
+  results,
   z.object({ ...common, type: z.literal("text"), layout: z.enum(["wide", "split"]) }).strict(),
   z.object({ ...common, type: z.literal("image"), layout: z.enum(["wide", "left", "right"]), image: picture }).strict(),
   z.object({ ...common, type: z.literal("gallery"), images: z.array(picture).min(1).max(12) }).strict(),
@@ -21,7 +41,10 @@ export const projectSectionSchema = z.discriminatedUnion("type", [
 export const projectSectionsSchema = z.array(projectSectionSchema).max(30).default([]).refine(
   (sections) => new Set(sections.map(({ id }) => id)).size === sections.length,
   "Section IDs must be unique.",
-);
+).refine((sections) => {
+  const rows = sections.filter(section => section.type === "results").flatMap(section => section.rows);
+  return rows.filter(row => row.featured).length <= 2 && rows.filter(row => row.modrinth).length <= 4;
+}, "Choose up to two card results and four Modrinth counts per project.");
 
 // Optional résumé overrides preserve legacy independent-work wording exactly.
 export const independentDetailsSchema = z.object({
@@ -33,10 +56,13 @@ export const independentDetailsSchema = z.object({
   position: z.number().int().min(0).max(100000),
 }).strict().nullable().default(null);
 
-export const sectionTypes = { text: "Text / story", image: "Image / diagram", gallery: "Image gallery", video: "Video demo", features: "Feature highlights" };
+export const sectionTypes = { text: "Text / story", image: "Image / diagram", gallery: "Image gallery", video: "Video demo", features: "Feature highlights", results: "Results" };
 export const emptyPicture = () => ({ src: "", alt: "", caption: "" });
 export function newProjectSection(type, id) {
   const common = { id, type, title: "", body: "" };
+  if (type === "results") return {
+    ...common, layout: "text", icon: "", date: "", columns: ["Category", "Result"], rows: [newResult()],
+  };
   if (type === "text") return { ...common, layout: "split" };
   if (type === "image") return { ...common, layout: "wide", image: emptyPicture() };
   if (type === "gallery") return { ...common, images: [emptyPicture()] };

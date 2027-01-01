@@ -1,3 +1,4 @@
+import { resolveMods } from "@/lib/modrinth";
 import { z } from "zod";
 import { revalidateTag } from "next/cache";
 import { database } from "@/lib/db";
@@ -35,9 +36,11 @@ async function mutate(request, context, method) {
     let changed;
     if (method === "POST") {
       const { record } = z.object({ record: collections[name].schema }).strict().parse(body);
+      if (name === "projects") await resolveMods(record.sections);
       changed = await store.save(name, record);
     } else if (method === "PUT") {
       const { id, version, record } = identity.extend({ record: collections[name].schema }).parse(body);
+      if (name === "projects") await resolveMods(record.sections);
       changed = await store.save(name, record, id, version);
     } else {
       const { id, version } = identity.parse(body);

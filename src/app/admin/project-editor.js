@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
+import { modrinthKey, newResult } from "@/lib/results.mjs";
 import ImageField from "./image-field";
 import { emptyPicture, newProjectSection, sectionTypes } from "@/lib/project-details.mjs";
 
@@ -43,13 +44,89 @@ function moved(items, from, to) {
   return next;
 }
 
-function SectionEditor({ section, onChange, upload, disabled }) {
+function ResultEditor({ section, onChange, homepage, featuredCount }) {
+  const { rows, columns, layout, date } = section;
+  const update = (changes) => onChange({ ...section, ...changes });
+  const hasDownloads = rows.some(row => row.modrinth !== null);
+  const [dated, setDated] = useState(Boolean(date));
+
+  function changeRow(id, changes) {
+    update({ rows: rows.map(row => row.id === id ? { ...row, ...changes } : row) });
+  }
+
+  function removeColumn(index) {
+    if (!confirm("Remove this column and its values?")) return;
+    update({
+      columns: columns.filter((_, i) => i !== index),
+      rows: rows.map(row => ({ ...row, extra: row.extra.filter((_, i) => i !== index - 2) })),
+    });
+  }
+
+  return <>
+    <label className="block text-sm font-semibold">Display as
+      <select className={inputClass} value={layout} onChange={event => update({ layout: event.target.value })}>
+        <option value="text">Text</option>
+        <option value="table">Table</option>
+        <option value="stats">Statistics</option>
+      </select>
+    </label>
+    <Field label="Icon (optional)" value={section.icon} maxLength={16} onChange={icon => update({ icon })} />
+    <label className="block"><input type="checkbox" checked={dated} disabled={hasDownloads}
+      onChange={event => { setDated(event.target.checked); update({ date: "" }); }} /> Dated</label>
+    {dated && <Field type="date" label="As of" required value={date} onChange={date => update({ date })} />}
+    {layout === "table" && <>
+      {columns.map((name, i) => <div className="flex items-end gap-2" key={i}>
+        <Field label={"Column " + (i + 1)} value={name} required maxLength={300}
+          onChange={value => update({ columns: columns.with(i, value) })} />
+        {i > 1 && <button type="button" className={smallButton} onClick={() => removeColumn(i)}>Remove column</button>}
+      </div>)}
+      <button type="button" className={smallButton} disabled={columns.length >= 6}
+        onClick={() => update({ columns: [...columns, ""], rows: rows.map(row => ({ ...row, extra: [...row.extra, ""] })) })}>
+        Add column
+      </button>
+    </>}
+    <p className="text-sm">Pick up to two results across this project for the card. Dated results use fixed values.</p>
+    {rows.map((row, index) => {
+      const change = changes => changeRow(row.id, changes);
+      const live = row.modrinth !== null;
+      return <div key={row.id} className="space-y-3 rounded-xl border border-slate-200 p-4">
+        <Reorder index={index} count={rows.length} label={row.label || "result " + (index + 1)}
+          move={to => update({ rows: moved(rows, index, to) })}
+          remove={() => update({ rows: rows.filter(item => item.id !== row.id) })} />
+        <Field label={layout === "table" ? columns[0] : "Label"} value={row.label} required maxLength={300}
+          onChange={label => change({ label })} />
+        <label className="block"><input type="checkbox" disabled={dated} checked={live}
+          onChange={event => change({ modrinth: event.target.checked ? modrinthKey(homepage || "") : null, value: "" })} />
+          {" "}Use Modrinth downloads</label>
+        {live ? <Field label="Modrinth link, slug or ID" hint="Saved as the mod ID. Downloads refresh after 12 hours."
+          value={row.modrinth} required onChange={value => change({ modrinth: value })} />
+          : <Field label={layout === "table" ? columns[1] : "Value"} value={row.value} required maxLength={300}
+            onChange={value => change({ value })} />}
+        {layout === "table" && row.extra.map((cell, i) => <Field key={i} label={columns[i + 2]} value={cell}
+          maxLength={300} onChange={value => change({ extra: row.extra.with(i, value) })} />)}
+        <label className="block"><input type="checkbox" checked={row.featured} disabled={!row.featured && featuredCount >= 2}
+          onChange={event => change({ featured: event.target.checked })} /> Show on project card</label>
+        {row.featured && <Field label="Card label (optional)" placeholder={row.label} value={row.cardLabel}
+          maxLength={80} onChange={cardLabel => change({ cardLabel })} />}
+      </div>;
+    })}
+    <button type="button" className={smallButton} disabled={rows.length >= 50}
+      onClick={() => update({ rows: [...rows, newResult(columns.length)] })}>Add result</button>
+  </>;
+}
+
+function SectionEditor({ section, homepage, featuredCount, onChange, upload, disabled }) {
   const update = (field, value) => onChange({ ...section, [field]: value });
   const updateItem = (field, index, value) => update(field, section[field].map((item, i) => i === index ? value : item));
   const removeItem = (field, index) => update(field, section[field].filter((_, i) => i !== index));
   return <div className="space-y-5">
     <Field label="Section heading" hint="For example: The idea, Development, Challenges, or Outcome." value={section.title} onChange={(value) => update("title", value)} required maxLength={300} />
     <Field label="Section text (optional)" hint="Keep it scannable. Line breaks are preserved; HTML is not needed." value={section.body} onChange={(value) => update("body", value)} multiline maxLength={10000} />
+    {section.type === "text" && <button className={smallButton} type="button"
+      onClick={() => onChange({ ...newProjectSection("results", section.id), title: section.title, body: section.body })}>
+      Convert to results
+    </button>}
+    {section.type === "results" && <ResultEditor section={section} onChange={onChange} homepage={homepage} featuredCount={featuredCount} />}
     {(section.type === "text" || section.type === "image") && <label className="block text-sm font-semibold">Layout<select className={inputClass} value={section.layout} onChange={(event) => update("layout", event.target.value)}>
       <option value="wide">Full width</option>{section.type === "text" ? <option value="split">Heading beside text</option> : <><option value="left">Image on the left</option><option value="right">Image on the right</option></>}
     </select></label>}
@@ -78,6 +155,7 @@ export default function ProjectEditor({ project, onChange, upload, disabled }) {
   const [nextType, setNextType] = useState("image");
   const update = (field, value) => onChange((current) => ({ ...current, [field]: value }));
   const sections = project.sections || [];
+  const featuredCount = sections.flatMap(section => section.rows || []).filter(row => row.featured).length;
   const independent = project.independentDetails || { title: "", organization: "", date: "", description: "", current: false, url: "", position: project.position };
   const updateIndependent = (field, value) => update("independentDetails", { ...independent, [field]: value });
 
@@ -101,7 +179,7 @@ export default function ProjectEditor({ project, onChange, upload, disabled }) {
       <div className="space-y-4">{sections.map((section, index) => <details key={section.id} open className="rounded-xl border border-slate-200 bg-white">
         <summary className="cursor-pointer p-4 font-semibold bg-slate-50 rounded-t-xl">{String(index + 1).padStart(2, "0")} · {section.title || sectionTypes[section.type]}<span className="ml-2 text-xs font-normal text-slate-500">{sectionTypes[section.type]}</span></summary>
         <div className="p-4 space-y-5"><Reorder index={index} count={sections.length} label={`section ${section.title || index + 1}`} move={(to) => update("sections", moved(sections, index, to))} remove={() => { if (window.confirm("Remove this section? Save changes to apply.")) update("sections", sections.filter((_, i) => i !== index)); }} />
-          <SectionEditor section={section} onChange={(value) => update("sections", sections.map((item) => item.id === section.id ? value : item))} upload={upload} disabled={disabled} />
+          <SectionEditor section={section} homepage={project.projectHomepage} featuredCount={featuredCount} onChange={(value) => update("sections", sections.map((item) => item.id === section.id ? value : item))} upload={upload} disabled={disabled} />
         </div>
       </details>)}</div>
       <div className="rounded-xl bg-slate-100 p-4 flex flex-wrap gap-3 items-end">

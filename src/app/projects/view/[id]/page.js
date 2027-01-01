@@ -1,3 +1,4 @@
+import { withDownloads } from "@/lib/modrinth";
 import DelayedLink from "@/components/DelayedLink";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
@@ -23,7 +24,7 @@ export default async function ProjectPage({ params }) {
   if (!project) notFound();
   if (!project.sections?.length) redirect("/projects");
   const technologies = await getContent("technologies");
-  const sections = project.sections || [];
+  const sections = await withDownloads(project.sections);
 
   return <main className="portfolio article">
     <section className="hero">

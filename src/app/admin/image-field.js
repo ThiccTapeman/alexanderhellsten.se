@@ -29,7 +29,7 @@ export default function ImageField({ value, onChange, onUpload, disabled }) {
           event.target.value = "";
           setError("");
           if (!file) return;
-          if (!IMAGE_TYPES.includes(file.type)) { setError("Choose a JPEG, PNG, or WebP image."); return; }
+          if (!IMAGE_TYPES.includes(file.type)) { setError("Choose a JPEG, PNG, GIF, or WebP image."); return; }
           if (!file.size || file.size > MAX_IMAGE_BYTES) { setError("Choose an image smaller than 4 MB."); return; }
           setPreview(URL.createObjectURL(file));
           try {
@@ -40,7 +40,7 @@ export default function ImageField({ value, onChange, onUpload, disabled }) {
           }
         }} />
     </label>
-    <p className="text-xs text-slate-500">JPEG, PNG, or WebP · Up to 4 MB and 20 megapixels. Save the project after uploading to publish the change.</p>
+    <p className="text-xs text-slate-500">JPEG, PNG, GIF, or WebP · Up to 4 MB and 20 megapixels. Save the project after uploading to publish the change.</p>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     <label className="block text-sm font-medium">Image URL
       <input type="text" value={value} maxLength={2048} disabled={disabled} onChange={(event) => onChange(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-500" />

@@ -228,7 +228,7 @@ body:has(.dropdown:not([inert])) { overflow: hidden; }
   .actions { margin-top: 20px; gap: 16px; }
 }
 .work .caption a { margin-left: auto; font-size: 14px; }
-.work h3, .project h3 { margin-top: 13px; }
+.work h3, .projectTitle { margin-top: 13px; }
 .work img, .project img { width: 100%; height: auto; object-fit: cover; border-radius: 7px; background: #121212; aspect-ratio: 2.1; }
 .cover { display: block; overflow: hidden; border-radius: 7px; }
 [data-motion] :is(.portfolio, .pageLoader) .cover img {
@@ -288,6 +288,19 @@ a.cover:hover { outline: 3px solid var(--yellow); outline-offset: 3px; }
   isolation: isolate;
   align-content: start;
   overflow-anchor: none;
+}
+.projectTitle {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  overflow-wrap: anywhere;
+
+  > div { margin: 0; gap: 4px 12px; }
+  > div a { border: 0; padding: 0; color: #595959; font-size: 13px; }
+  strong { color: #111; font-size: 14px; }
 }
 .project {
   display: flex;

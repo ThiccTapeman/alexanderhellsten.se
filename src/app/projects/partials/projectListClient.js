@@ -153,8 +153,10 @@ function Project({ project, showLinks, showDescription }) {
         {project.projectType}
         <span className="date">{project.projectDate}</span>
       </div>
-      <h3>{article ? <DelayedLink href={article}>{name}</DelayedLink> : name}</h3>
-      <ResultLinks results={project.results} href={article} />
+      <div className="projectTitle">
+        <h3>{article ? <DelayedLink href={article}>{name}</DelayedLink> : name}</h3>
+        <ResultLinks results={project.results} href={article} />
+      </div>
       {showDescription && <p>{project.projectDescription || "No description provided."}</p>}
       {!showLinks && project.projectHomepage && (
         <a href={project.projectHomepage} target="_blank" rel="noreferrer" className="underline">{project.projectHomepage}</a>

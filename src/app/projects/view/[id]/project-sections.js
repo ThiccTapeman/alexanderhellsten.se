@@ -1,3 +1,4 @@
+import { ResultDetails } from "@/components/ProjectResults";
 import Image from "next/image";
 
 function Picture({ picture }) {
@@ -12,19 +13,23 @@ function Picture({ picture }) {
 function Intro({ section, index }) {
   return <div className="min-w-0">
     <p className="text-sm font-semibold text-[var(--section-muted)] mb-4">{String(index + 1).padStart(2, "0")}</p>
-    <h2 className="text-3xl md:text-4xl font-bold tracking-tight break-words">{section.title}</h2>
+    <h2 className="text-3xl md:text-4xl font-bold tracking-tight break-words">{section.icon && <span aria-hidden="true">{section.icon} </span>}{section.title}</h2>
     {section.body && <p className="mt-5 text-base md:text-lg leading-relaxed text-[var(--section-muted)] whitespace-pre-line break-words max-w-3xl">{section.body}</p>}
   </div>;
 }
 
 export default function ProjectSections({ sections }) {
   return <div>
-    {sections.map((section, index) => <section key={section.id} id={`section-${section.id}`} className={`pad ${index % 2 === 1 ? "dark" : "bg-white text-black"}`} style={{
+    {sections.map((section, index) => <section key={section.id} id={`section-${section.id}`} className={`pad scroll-mt-24 ${index % 2 === 1 ? "dark" : "bg-white text-black"}`} style={{
       "--section-muted": index % 2 === 1 ? "#d1d5db" : "#4b5563",
       "--section-border": index % 2 === 1 ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.1)",
       "--section-surface": index % 2 === 1 ? "#18181b" : "#f9fafb",
     }}>
       <div className="wrap">
+      {section.type === "results" && <>
+        <Intro section={section} index={index} />
+        <ResultDetails section={section} />
+      </>}
       {section.type === "text" && (section.layout === "split" ? <div className="chapter"><Intro section={{ ...section, body: "" }} index={index} /><p className="md:pt-9 text-lg leading-relaxed text-[var(--section-muted)] whitespace-pre-line break-words">{section.body}</p></div> : <div className="max-w-3xl"><Intro section={section} index={index} /></div>)}
       {section.type === "image" && <div className={section.layout === "wide" ? "space-y-8" : "grid gap-8 md:grid-cols-2 items-center"}>
         <div className={section.layout === "left" ? "md:order-2" : ""}><Intro section={section} index={index} /></div><Picture picture={section.image} />

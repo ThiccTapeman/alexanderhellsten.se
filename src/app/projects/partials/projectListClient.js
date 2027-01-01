@@ -5,6 +5,7 @@ import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import Image from "next/image";
 import { useMotion } from "@/components/Motion";
 import Loader from "floating-transitions";
+import { ResultLinks } from "@/components/ProjectResults";
 import DelayedLink from "@/components/DelayedLink";
 import { trackEvent } from "@/lib/analytics";
 import { filterProjects } from "@/lib/project-list.mjs";
@@ -153,6 +154,7 @@ function Project({ project, showLinks, showDescription }) {
         <span className="date">{project.projectDate}</span>
       </div>
       <h3>{article ? <DelayedLink href={article}>{name}</DelayedLink> : name}</h3>
+      <ResultLinks results={project.results} href={article} />
       {showDescription && <p>{project.projectDescription || "No description provided."}</p>}
       {!showLinks && project.projectHomepage && (
         <a href={project.projectHomepage} target="_blank" rel="noreferrer" className="underline">{project.projectHomepage}</a>

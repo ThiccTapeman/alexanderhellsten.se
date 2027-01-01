@@ -1,3 +1,5 @@
+import { ResultLinks } from "@/components/ProjectResults";
+import { withCardResults } from "@/lib/modrinth";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import DelayedLink from "@/components/DelayedLink";
@@ -20,7 +22,7 @@ function Evidence({ label, title, url, status }) {
 }
 
 function Project({ project }) {
-  const hasCaption = project.highlight || project.highlightCaption;
+  const hasCaption = !project.results?.length && (project.highlight || project.highlightCaption);
   const secondary = project.secondaryUrl && project.secondaryUrl !== project.primaryUrl && (
     <a href={project.secondaryUrl} target="_blank" rel="noopener noreferrer" className="out">
       {project.secondaryLabel} <ArrowUpRight size={16} />
@@ -55,6 +57,7 @@ function Project({ project }) {
       </div>
       <div>
         {image && project.articleUrl ? <DelayedLink className="cover" href={project.articleUrl}>{image}</DelayedLink> : image && <div className="cover">{image}</div>}
+        <ResultLinks results={project.results} href={project.articleUrl} />
         {hasCaption && (
           <div className="caption">
             <strong>{project.highlight}</strong>
@@ -70,7 +73,8 @@ function Project({ project }) {
 
 export default async function FeaturedWork() {
   const [entries, projects] = await Promise.all([getContent("featured_work"), getContent("projects")]);
-  const featured = featuredProjects(entries, projects);
+  const linked = projects.filter(project => entries.some(entry => entry.projectId === project.id));
+  const featured = featuredProjects(entries, await withCardResults(linked));
   return (
     <section id="work">
       <div className="wrap pad">

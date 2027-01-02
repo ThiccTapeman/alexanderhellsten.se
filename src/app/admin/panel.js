@@ -247,7 +247,7 @@ export default function AdminPanel({ authenticated }) {
             <h2 className="text-xl font-bold mb-6">{editing.id ? "Edit entry" : "New entry"}</h2>
             <fieldset disabled={busy} className="space-y-5 disabled:opacity-60">
               {collection === "projects"
-                ? <ProjectEditor key={editing.id || "new"} project={editing} onChange={setEditing} disabled={busy} upload={uploadImage} />
+                ? <ProjectEditor key={editing.id || "new"} project={editing} projects={records} onChange={setEditing} disabled={busy} upload={uploadImage} />
                 : config.fields.map(renderField)}
               {collection !== "projects" && <label className="block text-sm font-medium">Display order (lower numbers first)<input type="number" min="0" max="100000" required className={`${inputClass} mt-1`} value={editing.position} onChange={(event) => setEditing({ ...editing, position: Number(event.target.value) })} /></label>}
               <div className="flex flex-wrap gap-3 pt-4">

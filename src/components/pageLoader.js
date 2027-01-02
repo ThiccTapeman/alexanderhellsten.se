@@ -15,9 +15,16 @@ function getMain() {
   return Array.from(document.querySelectorAll("main.portfolio")).find((page) => page.getClientRects().length);
 }
 
+const pageIds = new WeakMap();
+let nextPageId = 0;
+
 function getTargets() {
   const main = getMain();
   if (!main) return null;
+
+  // Only resume a position when the same page is still on screen.
+  if (!pageIds.has(main)) pageIds.set(main, nextPageId++);
+  const pageId = pageIds.get(main);
 
   const targets = [];
   const footer = document.querySelector("footer.siteFooter");
@@ -29,7 +36,9 @@ function getTargets() {
     const [type, , width] = groups[index];
     const trim = source.matches("h1, h2, h3, .eyebrow");
     const light = type !== "image" && !source.closest(".hero, .dark, footer, .btn");
-    targets.push({ source, type, index, width, light, trim });
+    const key = pageId + ":" + targets.length;
+
+    targets.push({ source, key, type, index, width, light, trim });
   }
   return targets;
 }

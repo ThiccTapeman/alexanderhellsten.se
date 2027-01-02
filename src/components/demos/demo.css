@@ -1,0 +1,54 @@
+.interactiveDemo {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 24px;
+  background: #101013;
+  color: white;
+  border: 1px solid #39393e;
+  border-radius: 12px;
+  overflow: hidden;
+  font: 15px/1.45 Arial, sans-serif;
+
+  &:fullscreen { overflow: auto; margin: 0; border-radius: 0; }
+  .demoPanel { padding: clamp(12px, 3cqw, 30px); display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .demoPanel + .demoPanel { background: #1b1b20; }
+  b { margin-right: auto; font: bold 14px monospace; text-transform: uppercase; letter-spacing: .08em; }
+  label, .demoActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { justify-content: space-between; }
+  input, select, button { accent-color: var(--yellow); cursor: pointer; }
+  button, select, input[type=number] {
+    font: bold 14px Arial, sans-serif;
+    border: 1px solid #67676e;
+    padding: 10px;
+    border-radius: 5px;
+    background: #101013;
+    color: white;
+  }
+  input[type=number] { width: 92px; }
+  input[type=range] { width: 100%; }
+  input[type=checkbox] { width: 20px; height: 20px; }
+  button:disabled { opacity: .5; }
+  button:is(:hover, [aria-pressed=true], .demoPlay) { color: #111; background: var(--yellow); }
+  .demoStage, .demoStack, .demoLayout { position: relative; margin-block: auto; overflow: clip; }
+  .demoStage { min-height: 300px; }
+  .demoLayout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .demoRow, .demoTile, .demoCard {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 6px;
+    border-bottom: 1px solid #34343c;
+    min-height: 96px;
+  }
+  .demoRow { grid-column: 1 / -1; }
+  .demoTile, .demoCard { flex-direction: column; }
+  .demoCard { align-items: start; gap: 5px; padding: 16px; background: #202025; color: #dedee5; }
+  .demoTile { text-align: center; }
+  strong { font: bold clamp(15px, 2cqw, 19px)/1.2 Arial, sans-serif; color: white; border-bottom: 2px solid var(--accent); }
+  img { width: min(32cqw, 130px); height: 72px; object-fit: cover; border-radius: 6px; }
+}
+@container (min-width: 720px) {
+  .interactiveDemo .demoPanel:first-child { grid-column: 1; grid-row: 1; }
+  .interactiveDemo .demoPanel:last-child { grid-column: 2; grid-row: 1; width: 290px; }
+}

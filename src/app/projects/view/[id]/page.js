@@ -1,3 +1,4 @@
+import { demoContent, demoProjects } from "@/lib/demos.mjs";
 import { withDownloads } from "@/lib/modrinth";
 import DelayedLink from "@/components/DelayedLink";
 import Image from "next/image";
@@ -24,7 +25,9 @@ export default async function ProjectPage({ params }) {
   if (!project) notFound();
   if (!project.sections?.length) redirect("/projects");
   const technologies = await getContent("technologies");
-  const sections = await withDownloads(project.sections);
+  const sections = (await withDownloads(project.sections)).map(demoContent);
+  const hasDemo = sections.some(section => section.type === "demo");
+  const projects = hasDemo ? demoProjects(await getContent("projects")) : [];
 
   return <main className="portfolio article">
     <section className="hero">
@@ -65,7 +68,7 @@ export default async function ProjectPage({ params }) {
         </a>
       ))}
     </nav>
-    <ProjectSections sections={sections} />
+    <ProjectSections sections={sections} projects={projects} />
     <div className="wrap pad flex flex-wrap gap-4 items-center justify-between border-t border-black/10">
       <div><h2>Explore more work</h2><p>More projects, ideas, and experiments.</p></div>
       <DelayedLink href="/projects" className="btn">All projects<ArrowUpRight size={16} /></DelayedLink>

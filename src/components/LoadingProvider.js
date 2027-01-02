@@ -11,7 +11,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useMotion } from "./Motion";
-import Loader from "floating-transitions";
+import { FloatingPage, useTransitionControls } from "floating-transitions/react";
 import { pageLoader } from "./pageLoader";
 import "./pageLoader.css";
 
@@ -20,27 +20,20 @@ const LoadingCtx = createContext({ show: () => {} });
 export function LoadingProvider({ children }) {
   const pathname = usePathname();
   const { reduced } = useMotion();
-  const loader = useRef(null);
-
-  function hide() {
-    loader.current?.stop();
-  }
+  const controls = useTransitionControls(true);
+  const pending = useRef(null);
 
   const show = useCallback(() => {
-    loader.current?.stop();
     if (reduced || !document.querySelector("main.portfolio")) return;
 
-    loader.current = new Loader({
-      ...pageLoader,
-      enabled: !reduced,
-      onStop: () => { loader.current = null; },
-    });
-    loader.current.start();
-  }, [reduced]);
+    // Next can fetch the new route after the click. Use the two halves of
+    // the pinned v2 boundary's snapshot separately so the lift starts now.
+    pending.current = controls.owner?.capture();
+  }, [controls, reduced]);
 
   useLayoutEffect(() => {
-    if (reduced) hide();
-  }, [reduced]);
+    if (reduced) controls.cancel();
+  }, [controls, reduced]);
 
   // Back and forward don't go through DelayedLink. Take the copy before
   // the browser restores the scroll position for the previous page.
@@ -64,17 +57,23 @@ export function LoadingProvider({ children }) {
   }, [pathname, show]);
 
   useLayoutEffect(() => {
-    const transition = loader.current;
+    const transition = pending.current;
+    pending.current = null;
     if (!transition) return;
 
     // Let Next restore the scroll position before measuring the new page.
-    const frame = requestAnimationFrame(() => transition.changePage());
+    const frame = requestAnimationFrame(() => transition.commit());
     return () => cancelAnimationFrame(frame);
   }, [pathname]);
 
-  useEffect(() => hide, []);
-
-  return <LoadingCtx.Provider value={{ show }}>{children}</LoadingCtx.Provider>;
+  return (
+    <LoadingCtx.Provider value={{ show }}>
+      <FloatingPage {...pageLoader} controls={controls} enabled={!reduced}
+        pageKey="portfolio" rootProps={{ style: { display: "contents" } }}>
+        {children}
+      </FloatingPage>
+    </LoadingCtx.Provider>
+  );
 }
 
 export function useLoading() {

@@ -3,6 +3,8 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { modrinthKey, newResult } from "@/lib/results.mjs";
+import Demo from "@/components/demos/Demo";
+import { demos, demoContent, demoProjects, findDemo } from "@/lib/demos.mjs";
 import ImageField from "./image-field";
 import { emptyPicture, newProjectSection, sectionTypes } from "@/lib/project-details.mjs";
 
@@ -115,10 +117,33 @@ function ResultEditor({ section, onChange, homepage, featuredCount }) {
   </>;
 }
 
-function SectionEditor({ section, homepage, featuredCount, onChange, upload, disabled }) {
+function SectionEditor({ section, projects, homepage, featuredCount, onChange, upload, disabled }) {
   const update = (field, value) => onChange({ ...section, [field]: value });
   const updateItem = (field, index, value) => update(field, section[field].map((item, i) => i === index ? value : item));
   const removeItem = (field, index) => update(field, section[field].filter((_, i) => i !== index));
+
+  if (section.type === "demo") {
+    const demo = findDemo(section.demoId);
+
+    return <>
+      <label className="block text-sm font-semibold">Interactive demo
+        <select required className={inputClass} value={demo?.id || ""}
+          onChange={event => onChange({ ...section, demoId: event.target.value, overrides: {} })}>
+          <option value="">{section.demoId ? "Demo unavailable. Choose another" : "Choose a demo"}</option>
+          {demos.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </label>
+      {demo && <>
+        <Field label="Heading (optional)" value={section.title} placeholder={demo.name}
+          maxLength={300} onChange={value => update("title", value)} />
+        <Field label="Description (optional)" value={section.body} placeholder={demo.description}
+          multiline maxLength={10000} onChange={value => update("body", value)} />
+        <p>Changes to the controls set the starting values for visitors.</p>
+        <Demo section={section} projects={demoProjects(projects)} onChange={value => update("overrides", value)} />
+      </>}
+    </>;
+  }
+
   return <div className="space-y-5">
     <Field label="Section heading" hint="For example: The idea, Development, Challenges, or Outcome." value={section.title} onChange={(value) => update("title", value)} required maxLength={300} />
     <Field label="Section text (optional)" hint="Keep it scannable. Line breaks are preserved; HTML is not needed." value={section.body} onChange={(value) => update("body", value)} multiline maxLength={10000} />
@@ -151,7 +176,7 @@ function SectionEditor({ section, homepage, featuredCount, onChange, upload, dis
   </div>;
 }
 
-export default function ProjectEditor({ project, onChange, upload, disabled }) {
+export default function ProjectEditor({ project, projects, onChange, upload, disabled }) {
   const [nextType, setNextType] = useState("image");
   const update = (field, value) => onChange((current) => ({ ...current, [field]: value }));
   const sections = project.sections || [];
@@ -177,9 +202,9 @@ export default function ProjectEditor({ project, onChange, upload, disabled }) {
       <p className="text-xs text-slate-500">Save changes to publish. Viewing the page shows the last saved version.</p>
       {!sections.length && <p className="rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-500">Your project already has a page using its cover and summary. Add sections to tell more of its story.</p>}
       <div className="space-y-4">{sections.map((section, index) => <details key={section.id} open className="rounded-xl border border-slate-200 bg-white">
-        <summary className="cursor-pointer p-4 font-semibold bg-slate-50 rounded-t-xl">{String(index + 1).padStart(2, "0")} · {section.title || sectionTypes[section.type]}<span className="ml-2 text-xs font-normal text-slate-500">{sectionTypes[section.type]}</span></summary>
+        <summary className="cursor-pointer p-4 font-semibold bg-slate-50 rounded-t-xl">{String(index + 1).padStart(2, "0")} · {demoContent(section).title || sectionTypes[section.type]}<span className="ml-2 text-xs font-normal text-slate-500">{sectionTypes[section.type]}</span></summary>
         <div className="p-4 space-y-5"><Reorder index={index} count={sections.length} label={`section ${section.title || index + 1}`} move={(to) => update("sections", moved(sections, index, to))} remove={() => { if (window.confirm("Remove this section? Save changes to apply.")) update("sections", sections.filter((_, i) => i !== index)); }} />
-          <SectionEditor section={section} homepage={project.projectHomepage} featuredCount={featuredCount} onChange={(value) => update("sections", sections.map((item) => item.id === section.id ? value : item))} upload={upload} disabled={disabled} />
+          <SectionEditor projects={projects} section={section} homepage={project.projectHomepage} featuredCount={featuredCount} onChange={(value) => update("sections", sections.map((item) => item.id === section.id ? value : item))} upload={upload} disabled={disabled} />
         </div>
       </details>)}</div>
       <div className="rounded-xl bg-slate-100 p-4 flex flex-wrap gap-3 items-end">

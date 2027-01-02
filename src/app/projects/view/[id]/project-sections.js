@@ -1,3 +1,4 @@
+import Demo from "@/components/demos/Demo";
 import { ResultDetails } from "@/components/ProjectResults";
 import Image from "next/image";
 
@@ -18,7 +19,7 @@ function Intro({ section, index }) {
   </div>;
 }
 
-export default function ProjectSections({ sections }) {
+export default function ProjectSections({ sections, projects }) {
   return <div>
     {sections.map((section, index) => <section key={section.id} id={`section-${section.id}`} className={`pad scroll-mt-24 ${index % 2 === 1 ? "dark" : "bg-white text-black"}`} style={{
       "--section-muted": index % 2 === 1 ? "#d1d5db" : "#4b5563",
@@ -26,6 +27,10 @@ export default function ProjectSections({ sections }) {
       "--section-surface": index % 2 === 1 ? "#18181b" : "#f9fafb",
     }}>
       <div className="wrap">
+      {section.type === "demo" && <>
+        <Intro section={section} index={index} />
+        <Demo section={section} projects={projects} />
+      </>}
       {section.type === "results" && <>
         <Intro section={section} index={index} />
         <ResultDetails section={section} />

@@ -1,3 +1,4 @@
+import { demoOverrides } from "./demos.mjs";
 import { modrinthKey, newResult } from "./results.mjs";
 import { z } from "zod";
 import { isImageUrl } from "./image-config.mjs";
@@ -31,6 +32,13 @@ const results = z.object({
 
 export const projectSectionSchema = z.discriminatedUnion("type", [
   results,
+  z.object({
+    ...common, type: z.literal("demo"), title: short,
+    demoId: short.min(1), overrides: z.record(z.string(), z.union([z.string().max(50), z.number(), z.boolean()])),
+  }).strict().refine(section => {
+    const schema = demoOverrides.get(section.demoId);
+    return schema?.safeParse(section.overrides).success;
+  }, "Select a registered demo and valid settings."),
   z.object({ ...common, type: z.literal("text"), layout: z.enum(["wide", "split"]) }).strict(),
   z.object({ ...common, type: z.literal("image"), layout: z.enum(["wide", "left", "right"]), image: picture }).strict(),
   z.object({ ...common, type: z.literal("gallery"), images: z.array(picture).min(1).max(12) }).strict(),
@@ -56,10 +64,11 @@ export const independentDetailsSchema = z.object({
   position: z.number().int().min(0).max(100000),
 }).strict().nullable().default(null);
 
-export const sectionTypes = { text: "Text / story", image: "Image / diagram", gallery: "Image gallery", video: "Video demo", features: "Feature highlights", results: "Results" };
+export const sectionTypes = { text: "Text / story", image: "Image / diagram", gallery: "Image gallery", video: "Video demo", features: "Feature highlights", results: "Results", demo: "Interactive demo" };
 export const emptyPicture = () => ({ src: "", alt: "", caption: "" });
 export function newProjectSection(type, id) {
   const common = { id, type, title: "", body: "" };
+  if (type === "demo") return { ...common, demoId: "", overrides: {} };
   if (type === "results") return {
     ...common, layout: "text", icon: "", date: "", columns: ["Category", "Result"], rows: [newResult()],
   };

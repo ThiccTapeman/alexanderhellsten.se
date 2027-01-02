@@ -8,7 +8,7 @@ import { ArrowUpRight, FileText, Layers, House, Mail } from "lucide-react";
 import { skipImageOptimization } from "@/lib/image-config.mjs";
 import { DyslexicToggleButton } from "./Dyslexic";
 import DelayedLink from "./DelayedLink";
-import Loader from "floating-transitions";
+import { FloatingMenu, useTransitionControls } from "floating-transitions/react";
 import { ReduceMotionButton, useMotion } from "./Motion";
 import Logo from "./Logo";
 
@@ -90,59 +90,48 @@ function MenuPanel({ open, children }) {
   const { reduced } = useMotion();
   const panel = useRef(null);
   const shade = useRef(null);
-  const transition = useRef(null);
-  const wasOpen = useRef(false);
+  const controls = useTransitionControls(true);
 
   useLayoutEffect(() => {
-    if (reduced) transition.current?.stop();
-    if (wasOpen.current === open) return;
-    wasOpen.current = open;
-    const container = panel.current;
-    if (open) {
-      if (!transition.current) container.scrollTop = 0;
-      // Focus before the panel moves above the viewport.
-      container.querySelector(".routes a")?.focus({ preventScroll: true });
-    }
+    if (reduced) controls.skip();
+  }, [controls, reduced]);
 
-    if (reduced) return;
-    if (transition.current) {
-      transition.current.setOpen(open);
-      return;
-    }
+  useLayoutEffect(() => {
+    if (!open) return;
+    panel.current.querySelector(".routes a")?.focus({ preventScroll: true });
+  }, [open]);
 
-    const backdrop = shade.current;
+  function targets(container) {
+    if (open) container.scrollTop = 0;
     container.dataset.moving = "";
-    backdrop.dataset.moving = "";
+    shade.current.dataset.moving = "";
 
-    transition.current = new Loader({
-      enabled: !reduced,
-      container,
-      getTargets: getMenuItems,
-      background: "#101013",
-      onSlide(opacity, lines) {
-        backdrop.style.opacity = opacity;
-        container.style.setProperty("--lines", lines);
-      },
-      onStop() {
-        delete container.dataset.moving;
-        delete backdrop.dataset.moving;
-        container.style.removeProperty("--lines");
-        backdrop.style.removeProperty("opacity");
-        transition.current = null;
-      },
-    });
-    transition.current.setOpen(open);
-  }, [open, reduced]);
+    return getMenuItems(container);
+  }
 
-  useLayoutEffect(() => () => transition.current?.stop(), []);
+  function slide(opacity, lines) {
+    shade.current.style.opacity = opacity;
+    panel.current.style.setProperty("--lines", lines);
+  }
+
+  function stop() {
+    if (!panel.current || !shade.current) return;
+
+    delete panel.current.dataset.moving;
+    delete shade.current.dataset.moving;
+    panel.current.style.removeProperty("--lines");
+    shade.current.style.removeProperty("opacity");
+  }
 
   // Keep the panel mounted for the exit, but hand focus back straight away.
   return (
     <>
       <PopoverBackdrop static ref={shade} className="shade" inert={!open} />
-      <PopoverPanel static ref={panel} className="dropdown" focus inert={!open}>
+      <FloatingMenu as={PopoverPanel} ref={panel} controls={controls} open={open}
+        rootProps={{ static: true, focus: true, inert: !open, className: "dropdown" }}
+        enabled={!reduced} background="#101013" getTargets={targets} onSlide={slide} onStop={stop}>
         {children}
-      </PopoverPanel>
+      </FloatingMenu>
     </>
   );
 }

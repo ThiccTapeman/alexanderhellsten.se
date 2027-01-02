@@ -8,9 +8,9 @@ export default function Hero() {
         <div className="eyebrow">Self-taught developer from Sweden</div>
         <h1>Alexander Hellstén</h1>
         <p>
-          I build web applications, games and tools. I like getting into how
-          things work, writing code with other developers, and solving problems
-          in existing projects.
+          I build web apps with React and Next.js, make games in Unity with C#
+          and write Minecraft mods. I also contribute to open source and I’m
+          open to remote work.
         </p>
         <div className="actions">
           <a className="btn" href="#work">See my work <ArrowDown size={17} /></a>

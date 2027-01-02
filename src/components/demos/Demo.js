@@ -1,6 +1,8 @@
 "use client";
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Maximize, Minimize, RotateCcw, ArrowRight } from "lucide-react";
+import { useTransitionControls } from "floating-transitions/react";
 import { flushSync } from "react-dom";
 import { useMotion } from "../Motion";
 import { demos, demoOverrides, findDemo, presets } from "@/lib/demos.mjs";
@@ -57,8 +59,26 @@ export default function Demo({ section, projects, onChange }) {
   );
 }
 
+function Slider({ label, value, min, max, change }) {
+  const percent = (value - min) / (max - min) * 100;
+  const display = Number(value.toFixed(2)) + "×";
+
+  return (
+    <label className="demoSlider">
+      <span>{label}</span><span>{display}</span>
+      <input type="range" min={min} max={max} step="any" value={value}
+        aria-label={label} aria-valuetext={display} style={{ "--fill": percent + "%" }}
+        onChange={event => change(event.target.valueAsNumber)} />
+    </label>
+  );
+}
+
 function Playground({ Preview, demo, projects, overrides, onChange }) {
   const motion = useMotion();
+  const controls = useTransitionControls(true);
+  const page = useTransitionControls(true);
+  const [games, setGames] = useState(false);
+  const [reverse, setReverse] = useState(false);
   const frame = useRef(null);
   const [expanded, setExpanded] = useState(false);
   const [changes, setChanges] = useState({});
@@ -73,9 +93,35 @@ function Playground({ Preview, demo, projects, overrides, onChange }) {
       setExpanded(document.fullscreenElement === frame.current);
     }
 
+    const element = frame.current;
+    function finish(event) {
+      for (const boundary of [controls, page]) {
+        if (boundary.state === "idle") continue;
+
+        // The pinned v2 boundary keeps the moving copies separate from
+        // their real elements. Capture their centers before removing them.
+        for (const { from, to } of boundary.owner.run.items) {
+          if (!to) continue;
+
+          const visible = !from || to.frame.opacity > .5 ? to : from;
+          const bounds = visible.element.getBoundingClientRect();
+          const x = bounds.left + bounds.width / 2;
+          const y = bounds.top + bounds.height / 2;
+
+          event.detail.set(to.source, { x, y });
+        }
+
+        boundary.skip();
+      }
+    }
+
+    element.addEventListener("capture-demo", finish);
     document.addEventListener("fullscreenchange", update);
-    return () => document.removeEventListener("fullscreenchange", update);
-  }, []);
+    return () => {
+      element.removeEventListener("capture-demo", finish);
+      document.removeEventListener("fullscreenchange", update);
+    };
+  }, [controls, page]);
 
   async function fullscreen() {
     try {
@@ -96,6 +142,8 @@ function Playground({ Preview, demo, projects, overrides, onChange }) {
   }
 
   function restore() {
+    setGames(false);
+    setReverse(false);
     setChanges({});
     onChange?.({});
     setStep(0);
@@ -124,33 +172,59 @@ function Playground({ Preview, demo, projects, overrides, onChange }) {
     }
   }
 
+  const Fullscreen = expanded ? Minimize : Maximize;
+  const speed = demo.defaults.duration / options.duration;
+  const advanced = demo.controls.filter(control => control.key !== "strength");
+
+  function changeSpeed(value) {
+    const duration = demo.defaults.duration / value;
+    change("duration", Math.round(duration * 1000) / 1000);
+  }
+
   return (
     <div ref={frame} className="interactiveDemo" style={{ "--accent": accent }}>
-      <div className="demoPanel">
-        <div className="demoActions">
-          <b>Preview</b>
-          <button type="button" onClick={fullscreen}>{expanded ? "Exit fullscreen" : "Fullscreen"}</button>
-        </div>
+      <div className="demoBar">
+        <b>{demo.name}</b>
+        <button type="button" onClick={restore}><RotateCcw size={15} />Reset</button>
+        <button type="button" onClick={fullscreen} aria-label={expanded ? "Exit fullscreen" : "Fullscreen"}>
+          <Fullscreen size={17} />
+        </button>
+      </div>
+      <div className="demoCanvas">
         <Suspense fallback={<span>Loading preview…</span>}>
           <Preview key={reset + "-" + motion?.reduced} projects={projects} step={step}
+            reverse={reverse} games={games} page={page} controls={controls}
             options={{ ...options, enabled: motion ? !motion.reduced : undefined }} />
         </Suspense>
-        <div className="demoActions">
-          <button type="button" className="demoPlay" onClick={() => setStep(step + 1)}>{demo.action}</button>
-          <button type="button" onClick={() => setStep(Math.max(0, step - 1))} disabled={!step}>Previous</button>
-        </div>
       </div>
-      <div className="demoPanel">
-        <b>Controls</b>
-        {demo.controls.map(control => (
-          <Control key={control.key} control={control} value={control.key === "accent" ? accent : options[control.key]}
-            change={value => change(control.key, value)} />
-        ))}
-        <div className="demoActions">
-          <button type="button" onClick={restore}>Reset</button>
-          <button type="button" onClick={replay}>Replay</button>
-          <button type="button" onClick={copy}>Copy JSX</button>
+      <div className="demoFooter">
+        <div className="demoSliders">
+          <Slider label="Strength" min={0} max={2} value={options.strength}
+            change={value => change("strength", Number(value.toFixed(2)))} />
+          <Slider label="Speed" min={Math.min(.5, speed)} max={Math.max(2, speed)}
+            value={speed} change={changeSpeed} />
         </div>
+        <button type="button" className="demoPlay" onClick={() => setStep(step + 1)}>
+          <ArrowRight size={17} />{demo.action}
+        </button>
+        <details>
+          <summary>More options</summary>
+          <div className="demoSettings">
+            {advanced.map(control => (
+              <Control key={control.key} control={control} value={control.key === "accent" ? accent : options[control.key]}
+                change={value => change(control.key, value)} />
+            ))}
+          </div>
+          <div className="demoActions">
+            {demo.id === "floating-loader" && <>
+              <button type="button" onClick={() => setReverse(!reverse)}>Reverse order</button>
+              <button type="button" aria-pressed={games} onClick={() => setGames(!games)}>Games only</button>
+            </>}
+            <button type="button" onClick={() => setStep(step - 1)} disabled={!step}>Previous</button>
+            <button type="button" onClick={replay}>Replay</button>
+            <button type="button" onClick={copy}>Copy JSX</button>
+          </div>
+        </details>
         <span role="status">{message}</span>
       </div>
     </div>

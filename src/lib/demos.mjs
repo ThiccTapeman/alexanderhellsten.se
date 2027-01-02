@@ -5,7 +5,9 @@ import { z } from "zod";
  *   min?: number, max?: number, step?: number, choices?: string[]}} Control
  * @typedef {{id: number, name: string, image: string, type: string, description: string}} Project
  * @typedef {Record<string, string|number|boolean>} Settings
- * @typedef {{projects: Project[], step: number, options: Settings}} PreviewProps
+ * @typedef {import("floating-transitions/react").TransitionControls} Controls
+ * @typedef {{projects: Project[], step: number, options: Settings, controls: Controls,
+ *   page: Controls, games: boolean, reverse: boolean}} PreviewProps
  * @typedef {{id: string, name: string, description: string, action: string,
  *   controls: Control[], defaults: Settings,
  *   load: () => Promise<{default: import("react").ComponentType<PreviewProps>}>}} Demo

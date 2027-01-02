@@ -1,31 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { FloatingList, FloatingPage, Item, useTransitionControls } from "floating-transitions/react";
+import { useRef } from "react";
+import { FloatingList, FloatingPage, Item } from "floating-transitions/react";
 
 const listRatio = 1.11 / 2.684;
 
-export default function LoaderDemo({ projects, step, options }) {
+export default function LoaderDemo({ projects, step, controls, options, page, reverse, games }) {
   const stage = useRef(null);
-  const page = useTransitionControls(true);
-  const list = useTransitionControls(true);
-  const [reverse, setReverse] = useState(false);
-  const [games, setGames] = useState(false);
 
   const start = (step * 2) % projects.length;
   const ordered = projects.slice(start).concat(projects.slice(0, start));
   const filtered = games ? ordered.filter(project => project.type === "Game") : ordered;
   if (reverse) filtered.reverse();
-
-  function sort() {
-    page.cancel();
-    setReverse(!reverse);
-  }
-
-  function filter() {
-    page.cancel();
-    setGames(!games);
-  }
 
   // FloatingPage normally covers the window. Keep its layer inside the preview.
   function background(layer) {
@@ -45,15 +31,11 @@ export default function LoaderDemo({ projects, step, options }) {
     }));
   }
 
-  return <>
-    <div className="demoActions">
-      <button type="button" onClick={sort}>Reverse order</button>
-      <button type="button" aria-pressed={games} onClick={filter}>Games only</button>
-    </div>
+  return (
     <div className="demoStage" ref={stage}>
-      <FloatingPage {...options} pageKey={step} controls={page} background="#101013"
-        getBackground={background} getTargets={targets} onStart={list.cancel}>
-        <FloatingList {...options} controls={list} duration={options.duration * listRatio} splitChildren>
+      <FloatingPage {...options} pageKey={step} controls={page} background="#f6f6f4"
+        getBackground={background} getTargets={targets} onStart={controls.cancel}>
+        <FloatingList {...options} controls={controls} onStart={page.cancel} duration={options.duration * listRatio} splitChildren>
           {filtered.slice(0, 3).map(project => (
             <Item key={project.id} id={project.id}>
               <div className="demoRow">
@@ -66,5 +48,5 @@ export default function LoaderDemo({ projects, step, options }) {
         </FloatingList>
       </FloatingPage>
     </div>
-  </>;
+  );
 }

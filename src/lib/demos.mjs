@@ -3,7 +3,7 @@ import { z } from "zod";
 /**
  * @typedef {{key: string, label: string, type: "select"|"range"|"number"|"checkbox"|"color",
  *   min?: number, max?: number, step?: number, choices?: string[]}} Control
- * @typedef {{id: number, name: string, image: string, body: string, description: string}} Project
+ * @typedef {{id: number, name: string, image: string, article: string, description: string}} Project
  * @typedef {Record<string, string|number|boolean>} Settings
  * @typedef {import("floating-transitions/react").TransitionControls} Controls
  * @typedef {{projects: Project[], step: number, options: Settings, controls: Controls,
@@ -109,8 +109,6 @@ export function demoProjects(projects) {
     const { id, projectImage, projectDescription } = project;
     const description = projectDescription.split(/(?<=\.)\s/)[0];
 
-    const body = projectDescription.slice(description.length).trim();
-
-    return [{ id, name, description, body, image: projectImage }];
+    return [{ id, name, description, article: projectDescription, image: projectImage }];
   });
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { FloatingList, Item, TransitionFade, TransitionType } from "floating-transitions/react";
-import { floatProjects } from "./floatProjects";
+import { cardBackground } from "./cardBackground";
 
 const enter = { slide: "top", distance: 120 };
 const exit = { slide: "bottom", distance: 120 };
@@ -12,7 +12,7 @@ export default function CardDemo({ projects, step, controls, options }) {
   const cards = projects.slice(start).concat(projects.slice(0, start));
 
   return (
-    <FloatingList {...options} controls={controls} onStart={() => floatProjects(controls.owner.run)}
+    <FloatingList {...options} controls={controls} getBackground={cardBackground}
       rootProps={{ className: "demoStack", "aria-live": "polite" }}>
       {cards.slice(0, 3).map(project => {
         const title = <strong>{project.name}</strong>;

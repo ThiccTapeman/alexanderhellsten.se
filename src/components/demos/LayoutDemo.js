@@ -1,13 +1,13 @@
 "use client";
 
 import { FloatingList, Item, TransitionImage, TransitionFade } from "floating-transitions/react";
-import { floatProjects } from "./floatProjects";
+import { cardBackground } from "./cardBackground";
 
 export default function LayoutDemo({ projects, step, controls, options }) {
   const grid = step % 2 === 1;
 
   return (
-    <FloatingList {...options} controls={controls} onStart={() => floatProjects(controls.owner.run)}
+    <FloatingList {...options} controls={controls} getBackground={cardBackground}
       splitChildren rootProps={{ className: "demoLayout" }}>
       {projects.map(project => (
         <Item key={project.id} id={project.id}>

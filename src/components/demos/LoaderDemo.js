@@ -2,11 +2,15 @@
 
 import { useRef } from "react";
 import { FloatingList, FloatingPage, Item } from "floating-transitions/react";
-import { floatProjects } from "./floatProjects";
+import { cardBackground } from "./cardBackground";
 
 const enter = { slide: "top", distance: 300 };
-const exit = { slide: "bottom", distance: 300 };
 const listRatio = 1.11 / 2.684;
+
+// Custom targets in v2 otherwise pair unrelated images by their type.
+function matchProjects(run) {
+  run.matchByKey = true;
+}
 
 export default function LoaderDemo({ projects, step, controls, options, page, reverse, games }) {
   const stage = useRef(null);
@@ -23,7 +27,7 @@ export default function LoaderDemo({ projects, step, controls, options, page, re
       stage.current.appendChild(layer);
     }
 
-    return null;
+    return cardBackground(layer);
   }
 
   function targets() {
@@ -46,21 +50,17 @@ export default function LoaderDemo({ projects, step, controls, options, page, re
 
   function switchPage() {
     controls.cancel();
-    floatProjects(page.owner.run);
-  }
-
-  function sortProjects() {
-    page.cancel();
-    floatProjects(controls.owner.run);
+    matchProjects(page.owner.run);
   }
 
   return (
     <div className="demoStage" ref={stage}>
-      <FloatingPage {...options} pageKey={step} controls={page} background="#f6f6f4"
+      <FloatingPage {...options} pageKey={step + ":" + games} controls={page} background="#f6f6f4"
         getBackground={background} getTargets={targets} onStart={switchPage}>
-        <FloatingList {...options} controls={controls} onStart={sortProjects} duration={options.duration * listRatio} splitChildren>
+        <FloatingList {...options} controls={controls} onStart={page.cancel} getBackground={cardBackground}
+          duration={options.duration * listRatio} splitChildren>
           {filtered.slice(0, 3).map(project => (
-            <Item key={project.id} id={project.id} enter={enter} exit={exit}>
+            <Item key={project.id} id={project.id} enter={enter}>
               <div className="demoRow" data-project={project.id}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={project.image} alt="" />

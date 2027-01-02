@@ -48,12 +48,15 @@
     align-items: center;
     gap: 10px;
     padding: 10px;
-    background: white;
-    border-radius: 10px;
-    box-shadow: 0 3px #0001;
     margin: 4px 3px 8px;
     min-height: 80px;
   }
+  .demoSurface, .demoCanvas:not(:has(.pageLoader)) :is(.demoRow, .demoTile, .demoCard) {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 3px #0001;
+  }
+  .demoSurface { position: absolute; }
   .demoRow { grid-column: 1 / -1; }
   .demoTile, .demoCard { flex-direction: column; }
   .demoCard { align-items: start; gap: 4px; padding: 14px; font-size: 14px; }

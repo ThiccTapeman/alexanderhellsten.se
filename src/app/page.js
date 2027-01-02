@@ -8,6 +8,7 @@
 
 // "/"
 
+import PortfolioIdentity from "@/components/PortfolioIdentity";
 import Hero from "./home/partials/hero";
 import FeaturedWork from "./home/partials/featuredwork";
 import AboutMe from "./home/partials/aboutme";
@@ -27,6 +28,7 @@ export const metadata = {
 export default function Home() {
   return (
     <main className="portfolio home">
+      <PortfolioIdentity />
       <Hero></Hero>
       <FeaturedWork></FeaturedWork>
       <AboutMe></AboutMe>

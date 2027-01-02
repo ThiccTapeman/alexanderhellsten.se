@@ -8,6 +8,7 @@
 
 // "/contact"
 
+import PortfolioIdentity from "@/components/PortfolioIdentity";
 import Hero from "./partials/hero";
 import Contact from "./partials/contact";
 
@@ -23,6 +24,7 @@ export const metadata = {
 export default function ContactPage() {
   return (
     <main className="portfolio contact">
+      <PortfolioIdentity contact />
       <Hero></Hero>
       <Contact></Contact>
     </main>

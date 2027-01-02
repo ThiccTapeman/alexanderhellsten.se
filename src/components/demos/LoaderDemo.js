@@ -33,9 +33,8 @@ export default function LoaderDemo({ projects, step, openProject, controls, opti
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={project.image} alt="" />
                 <strong>{project.name}</strong>
-                <span className="demoDescription">
-                  {selected ? project.article : project.description}
-                </span>
+                <span className="demoDescription">{project.description}</span>
+                {selected && project.body && <span className="demoBody">{project.body}</span>}
               </Card>
             </Item>
           );

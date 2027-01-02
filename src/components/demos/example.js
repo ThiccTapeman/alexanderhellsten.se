@@ -20,8 +20,9 @@ const examples = {
         return <Item id={p.id} key={p.id}>
           <Card {...props} className="projectCard">
             <img width={selected ? 320 : 120} src={p.image} alt="" />
-            <strong style={{width: "fit-content"}}>{p.name}</strong>
-            <span style={{whiteSpace: "pre-line"}}>{selected ? p.article : p.description}</span>
+            <strong>{p.name}</strong>
+            <span>{p.description}</span>
+            {selected && p.body && <span>{p.body}</span>}
           </Card>
         </Item>;
       })}

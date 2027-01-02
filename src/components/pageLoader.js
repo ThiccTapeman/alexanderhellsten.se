@@ -2,7 +2,7 @@
 const groups = [
   ["card", ".demoCard", 340],
   ["control", ".interactiveDemo :is(button:not(.demoRow), label, summary)", 150],
-  ["caption", ".demoBar b, .demoRow strong, .demoTile strong, .demoArticle strong, .demoDescription", 175],
+  ["caption", ".demoBar b, .demoRow strong, .demoTile strong, .demoArticle strong, .demoDescription, .demoBody", 175],
   ["label", ".eyebrow", 250],
   ["title", "h1", 430],
   ["intro", ".hero p", 365],

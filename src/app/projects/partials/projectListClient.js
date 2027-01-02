@@ -20,16 +20,13 @@ function getProjectItems(grid) {
     if (bounds.bottom < 0 || bounds.top > window.innerHeight + 32) continue;
 
     // Keep the whole card together even when only the top is visible.
-    const id = card.dataset.project;
-    const parts = id ? Array.from(card.children) : [card];
+    const parts = card.matches(".project") ? Array.from(card.children) : [card];
     for (const [index, source] of parts.entries()) {
       let type = source.className || source.localName;
       if (source.matches(".cover, img")) type = "image";
       const typeText = source.matches("h3, p");
-      // Interrupted runs look up each part by key alone.
-      const key = id && id + ":" + type;
 
-      items.push({ source, type, key, group, index, typeText, include: true });
+      items.push({ source, type, group, index, typeText, include: true });
     }
   }
   return items;
@@ -128,7 +125,7 @@ function Project({ project, showLinks, showDescription }) {
   );
 
   return (
-    <Item id={project.id}><article className="project" data-project={project.id}>
+    <Item id={project.id}><article className="project">
       {image && article ? <DelayedLink className="cover" href={article}>{image}</DelayedLink> : image && <div className="cover">{image}</div>}
       <div className="meta">
         {project.projectType}

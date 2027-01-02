@@ -2,7 +2,6 @@
 
 import { useRef } from "react";
 import { FloatingPage, Item } from "floating-transitions/react";
-import { cardBackground } from "./cardBackground";
 
 export default function LoaderDemo({ projects, step, openProject, controls, options }) {
   const stage = useRef(null);
@@ -10,19 +9,17 @@ export default function LoaderDemo({ projects, step, openProject, controls, opti
   const visible = selected ? [selected] : projects;
 
   // Keep the page transition inside the demo.
-  function background(layer) {
+  function placeLayer(layer) {
     if (layer.parentElement !== stage.current) {
       layer.style.position = "absolute";
       stage.current.appendChild(layer);
     }
-
-    return cardBackground(layer);
   }
 
   return (
     <div className="demoStage" ref={stage} aria-live="polite">
       <FloatingPage {...options} controls={controls} pageKey={step} splitChildren
-        getBackground={background} background="#f6f6f4">
+        getBackground={placeLayer} background="#f6f6f4">
         {visible.map((project, index) => {
           const Card = selected ? "div" : "button";
           const props = selected ? {} : { type: "button", onClick: () => openProject(index + 1) };

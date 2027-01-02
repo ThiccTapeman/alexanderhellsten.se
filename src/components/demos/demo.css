@@ -39,7 +39,7 @@
     align-items: center;
     padding: 7cqw var(--space);
     border-block: 1px solid #ddd;
-    background: radial-gradient(#d4d4d2 1px, transparent 1.2px) center / 14px 14px #f6f6f4;
+    background: #f6f6f4;
   }
   .demoLayout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .demoStage, .demoStack, .demoLayout { position: relative; width: min(100%, 680px); margin: auto; overflow: clip; }
@@ -51,12 +51,6 @@
     margin: 4px 3px 8px;
     min-height: 80px;
   }
-  .demoSurface, .demoCanvas:not(:has(.pageLoader)) :is(.demoRow, .demoTile, .demoCard, .demoArticle) {
-    background: white;
-    border-radius: 10px;
-    box-shadow: 0 3px #0001;
-  }
-  .demoSurface { position: absolute; }
   .demoRow {
     grid-column: 1 / -1;
     display: grid;
@@ -66,7 +60,7 @@
     background: transparent;
     font: inherit;
   }
-  button.demoRow { width: calc(100% - 6px); }
+  button.demoRow { width: calc(100% - 6px); background: transparent; }
   button.demoRow:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 2px #171717; }
   .demoRow img { grid-row: span 2; width: 100%; }
   .demoRow strong { align-self: end; }

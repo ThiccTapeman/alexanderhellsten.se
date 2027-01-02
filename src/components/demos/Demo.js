@@ -1,9 +1,8 @@
 "use client";
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Maximize, Minimize, RotateCcw, ArrowRight } from "lucide-react";
+import { Maximize, Minimize, RotateCcw, ArrowRight, ArrowLeft, ChevronDown, Copy } from "lucide-react";
 import { useTransitionControls } from "floating-transitions/react";
-import { flushSync } from "react-dom";
 import { useMotion } from "../Motion";
 import { demos, demoOverrides, findDemo, presets } from "@/lib/demos.mjs";
 import { copyExample } from "./example";
@@ -76,9 +75,8 @@ function Slider({ label, value, min, max, change }) {
 function Playground({ Preview, demo, projects, overrides, onChange }) {
   const motion = useMotion();
   const controls = useTransitionControls(true);
-  const page = useTransitionControls(true);
-  const [games, setGames] = useState(false);
-  const [reverse, setReverse] = useState(false);
+  const action = useRef(null);
+  const loader = demo.id === "floating-loader";
   const frame = useRef(null);
   const [expanded, setExpanded] = useState(false);
   const [changes, setChanges] = useState({});
@@ -86,7 +84,8 @@ function Playground({ Preview, demo, projects, overrides, onChange }) {
   const [reset, setReset] = useState(0);
   const [message, setMessage] = useState("");
 
-  const { accent, ...options } = { ...demo.defaults, ...overrides, ...changes };
+  const reading = loader && step > 0;
+  const options = { ...demo.defaults, ...overrides, ...changes };
 
   useEffect(() => {
     function update() {
@@ -95,24 +94,22 @@ function Playground({ Preview, demo, projects, overrides, onChange }) {
 
     const element = frame.current;
     function finish(event) {
-      for (const boundary of [controls, page]) {
-        if (boundary.state === "idle") continue;
+      if (controls.state === "idle") return;
 
-        // The pinned v2 boundary keeps the moving copies separate from
-        // their real elements. Capture their centers before removing them.
-        for (const { from, to } of boundary.owner.run.items) {
-          if (!to) continue;
+      // The pinned v2 boundary keeps the moving copies separate from
+      // their real elements. Capture their centers before removing them.
+      for (const { from, to } of controls.owner.run.items) {
+        if (!to) continue;
 
-          const visible = !from || to.frame.opacity > .5 ? to : from;
-          const bounds = visible.element.getBoundingClientRect();
-          const x = bounds.left + bounds.width / 2;
-          const y = bounds.top + bounds.height / 2;
+        const visible = !from || to.frame.opacity > .5 ? to : from;
+        const bounds = visible.element.getBoundingClientRect();
+        const x = bounds.left + bounds.width / 2;
+        const y = bounds.top + bounds.height / 2;
 
-          event.detail.set(to.source, { x, y });
-        }
-
-        boundary.skip();
+        event.detail.set(to.source, { x, y });
       }
+
+      controls.skip();
     }
 
     element.addEventListener("capture-demo", finish);
@@ -121,7 +118,7 @@ function Playground({ Preview, demo, projects, overrides, onChange }) {
       element.removeEventListener("capture-demo", finish);
       document.removeEventListener("fullscreenchange", update);
     };
-  }, [controls, page]);
+  }, [controls]);
 
   async function fullscreen() {
     try {
@@ -142,8 +139,6 @@ function Playground({ Preview, demo, projects, overrides, onChange }) {
   }
 
   function restore() {
-    setGames(false);
-    setReverse(false);
     setChanges({});
     onChange?.({});
     setStep(0);
@@ -151,21 +146,22 @@ function Playground({ Preview, demo, projects, overrides, onChange }) {
     setMessage("");
   }
 
-  function replay() {
-    const end = step || 1;
+  function openProject(index) {
+    setStep(index);
+    action.current.focus({ preventScroll: true });
+  }
 
-    // Mount the starting layout before triggering a single forward transition.
-    flushSync(() => {
-      setReset(reset + 1);
-      setStep(end - 1);
-    });
+  function advance() {
+    if (!loader) return setStep(step + 1);
+    if (reading) return setStep(0);
 
-    setStep(end);
+    const index = Math.floor(Math.random() * projects.length);
+    openProject(index + 1);
   }
 
   async function copy() {
     try {
-      await copyExample(demo, projects, options, accent);
+      await copyExample(demo, projects, options);
       setMessage("JSX copied");
     } catch {
       setMessage("Couldn’t copy the example.");
@@ -182,7 +178,7 @@ function Playground({ Preview, demo, projects, overrides, onChange }) {
   }
 
   return (
-    <div ref={frame} className="interactiveDemo" style={{ "--accent": accent }}>
+    <div ref={frame} className="interactiveDemo">
       <div className="demoBar">
         <b>{demo.name}</b>
         <button type="button" onClick={restore}><RotateCcw size={15} />Reset</button>
@@ -193,7 +189,7 @@ function Playground({ Preview, demo, projects, overrides, onChange }) {
       <div className="demoCanvas">
         <Suspense fallback={<span>Loading preview…</span>}>
           <Preview key={reset + "-" + motion?.reduced} projects={projects} step={step}
-            reverse={reverse} games={games} page={page} controls={controls}
+            openProject={openProject} controls={controls}
             options={{ ...options, enabled: motion ? !motion.reduced : undefined }} />
         </Suspense>
       </div>
@@ -204,26 +200,18 @@ function Playground({ Preview, demo, projects, overrides, onChange }) {
           <Slider label="Speed" min={Math.min(.5, speed)} max={Math.max(2, speed)}
             value={speed} change={changeSpeed} />
         </div>
-        <button type="button" className="demoPlay" onClick={() => setStep(step + 1)}>
-          <ArrowRight size={17} />{demo.action}
+        <button type="button" ref={action} className="demoPlay" onClick={advance}>
+          {reading ? <><ArrowLeft size={17} />Back to projects</> : <><ArrowRight size={17} />{demo.action}</>}
         </button>
         <details>
-          <summary>More options</summary>
+          <summary>More options<ChevronDown size={14} /></summary>
           <div className="demoSettings">
             {advanced.map(control => (
-              <Control key={control.key} control={control} value={control.key === "accent" ? accent : options[control.key]}
+              <Control key={control.key} control={control} value={options[control.key]}
                 change={value => change(control.key, value)} />
             ))}
           </div>
-          <div className="demoActions">
-            {demo.id === "floating-loader" && <>
-              <button type="button" onClick={() => setReverse(!reverse)}>Reverse order</button>
-              <button type="button" aria-pressed={games} onClick={() => setGames(!games)}>Games only</button>
-            </>}
-            <button type="button" onClick={() => setStep(step - 1)} disabled={!step}>Previous</button>
-            <button type="button" onClick={replay}>Replay</button>
-            <button type="button" onClick={copy}>Copy JSX</button>
-          </div>
+          <button type="button" className="demoCopy" onClick={copy}><Copy size={14} />Copy JSX</button>
         </details>
         <span role="status">{message}</span>
       </div>

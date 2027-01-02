@@ -17,6 +17,7 @@ export default function LayoutDemo({ projects, step, controls, options }) {
               <img src={project.image} alt="" />
             </TransitionImage>
             <TransitionFade><strong>{project.name}</strong></TransitionFade>
+            <TransitionFade><span className="demoDescription">{project.description}</span></TransitionFade>
           </div>
         </Item>
       ))}

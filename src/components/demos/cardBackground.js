@@ -2,7 +2,7 @@
 // It fades the two layers while the images and text move independently.
 export function cardBackground(layer) {
   const element = document.createElement("div");
-  const cards = layer.parentElement.querySelectorAll('[data-ft-root="list"] > [data-ft]');
+  const cards = layer.parentElement.querySelectorAll('[data-ft-root] > [data-ft]');
   const panels = [];
 
   for (const card of cards) {

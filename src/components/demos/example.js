@@ -1,36 +1,31 @@
 const examples = {
   "floating-loader": `
-  const list = useTransitionControls(true);
-  const page = useTransitionControls(true);
-  const [reverse, setReverse] = useState(false);
-  const [games, setGames] = useState(false);
-  const start = (step * 2) % projects.length;
-  const items = projects.slice(start).concat(projects.slice(0, start));
-  if (reverse) items.reverse();
+  const selected = projects[step - 1];
+  const visible = selected ? [selected] : projects;
 
-  function switchPage() {
-    list.cancel();
-    page.owner.run.matchByKey = true;
+  function swap() {
+    const index = Math.floor(Math.random() * projects.length);
+    setStep(selected ? 0 : index + 1);
   }
 
   return <>
     <style>{backgrounds}</style>
-    <button onClick={advance}>Switch page</button>
-    <button onClick={() => setReverse(!reverse)}>Reverse order</button>
-    <button onClick={() => setGames(!games)}>Games only</button>
-    <FloatingPage pageKey={step + ":" + games} {...options} controls={page} background="#f6f6f4" onStart={switchPage}
-      getBackground={layer => cardBackground(layer, root.current)}
-      getTargets={() => Array.from(root.current.querySelectorAll("article > *"), source => ({
-        source, typeText: options.typing, include: true,
-        key: source.parentElement.dataset.project + ":" + source.tagName
-      }))}>
-      <FloatingList ref={root} controls={list} onStart={page.cancel} getBackground={cardBackground} splitChildren {...options} duration={options.duration * (1.11 / 2.684)}>
-        {items.filter(p => !games || p.type === "Game").slice(0, 3).map(p =>
-          <Item id={p.id} key={p.id} enter={{slide:"top",distance:300}}>
-            <article data-project={p.id}><img width="130" src={p.image} alt="" /><strong style={accent}>{p.name}</strong></article>
-          </Item>
-        )}
-      </FloatingList>
+    <button onClick={swap}>{selected ? "Back to projects" : "Swap page"}</button>
+    <FloatingPage pageKey={step} {...options} splitChildren background="#f6f6f4"
+      ref={root} getBackground={layer => cardBackground(layer, root.current)}>
+      {visible.map((p, index) => {
+        const Card = selected ? "article" : "button";
+        const props = selected ? {} : { type: "button", onClick: () => setStep(index + 1) };
+
+        return <Item id={p.id} key={p.id}>
+          <Card {...props} className="projectCard">
+            <img width={selected ? 320 : 120} src={p.image} alt="" />
+            <strong>{p.name}</strong>
+            <span>{p.description}</span>
+            {selected && p.body && <span>{p.body}</span>}
+          </Card>
+        </Item>;
+      })}
     </FloatingPage>
   </>;`,
   "project-cards": `
@@ -45,8 +40,8 @@ const examples = {
       {cards.slice(0, 3).map(p =>
         <Item key={p.id} id={p.id} enter={{slide:"top",distance:120}} exit={{slide:"bottom",distance:120}}>
           <TransitionFade from={0.6}>
-            <article>
-              <Text><strong style={accent}>{p.name}</strong></Text>
+            <article className="projectCard">
+              <Text><strong>{p.name}</strong></Text>
               <Text><p>{p.description}</p></Text>
             </article>
           </TransitionFade>
@@ -64,9 +59,10 @@ const examples = {
     <FloatingList {...options} getBackground={cardBackground} splitChildren rootProps={{style}}>
       {projects.map(p =>
         <Item key={p.id} id={p.id}>
-          <article style={{display: "flex", flexDirection: grid ? "column" : "row", alignItems: "center"}}>
+          <article className="projectCard" style={{display: "flex", flexDirection: grid ? "column" : "row", alignItems: "center"}}>
             <TransitionImage><img src={p.image} alt="" width="120" /></TransitionImage>
-            <TransitionFade><strong style={accent}>{p.name}</strong></TransitionFade>
+            <TransitionFade><strong>{p.name}</strong></TransitionFade>
+            <TransitionFade><span>{p.description}</span></TransitionFade>
           </article>
         </Item>
       )}
@@ -74,13 +70,13 @@ const examples = {
   </>;`,
 };
 
-export function copyExample(demo, projects, options, color) {
+export function copyExample(demo, projects, options) {
   const data = projects.map(project => ({
     ...project, image: new URL(project.image, "https://alexanderhellsten.se").href,
   }));
   const loader = demo.id === "floating-loader";
   const imports = {
-    "floating-loader": "FloatingPage, FloatingList, Item, useTransitionControls",
+    "floating-loader": "FloatingPage, Item",
     "project-cards": "FloatingList, Item, TransitionType, TransitionFade",
     "project-layouts": "FloatingList, Item, TransitionImage, TransitionFade",
   };
@@ -92,12 +88,11 @@ import { ${imports[demo.id]} } from "floating-transitions/react";
 
 const projects = ${JSON.stringify(data, null, 2).replace(/</g, "\\u003c")};
 const options = ${JSON.stringify(options, null, 2)};
-const backgrounds = ".projectSurface, [data-ft-root=list]:not(:has(.pageLoader)) > article {background:white;border-radius:10px;box-shadow:0 3px #0001} .projectSurface {position:absolute}";
-const accent = { borderBottom: "2px solid ${color}" };
+const backgrounds = ".projectCard {display:grid;gap:8px;padding:12px;margin:8px;text-align:left} .projectSurface, [data-ft-root]:not(:has(.pageLoader)) > .projectCard {background:white;border-radius:10px;box-shadow:0 3px #0001} .projectSurface {position:absolute}";
 
 function cardBackground(layer, list = layer.parentElement) {
   const element = document.createElement("div");
-  const cards = list.querySelectorAll(":scope > article");
+  const cards = list.querySelectorAll(":scope > .projectCard");
   const panels = Array.from(cards, () => {
     const panel = document.createElement("div");
     panel.className = "projectSurface";

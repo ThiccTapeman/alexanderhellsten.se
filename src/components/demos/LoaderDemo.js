@@ -2,7 +2,10 @@
 
 import { useRef } from "react";
 import { FloatingList, FloatingPage, Item } from "floating-transitions/react";
+import { floatProjects } from "./floatProjects";
 
+const enter = { slide: "top", distance: 300 };
+const exit = { slide: "bottom", distance: 300 };
 const listRatio = 1.11 / 2.684;
 
 export default function LoaderDemo({ projects, step, controls, options, page, reverse, games }) {
@@ -24,21 +27,41 @@ export default function LoaderDemo({ projects, step, controls, options, page, re
   }
 
   function targets() {
-    const parts = stage.current.querySelectorAll(".demoRow > *");
-    return Array.from(parts, (source, index) => ({
-      source, index, include: true, typeText: options.typing,
-      type: source.matches("img") ? "image" : "title",
-    }));
+    const rows = stage.current.querySelectorAll("[data-project]");
+    const parts = [];
+
+    for (const row of rows) {
+      if (row.closest(".pageLoader")) continue;
+
+      for (const source of row.children) {
+        const type = source.matches("img") ? "image" : "title";
+        const key = row.dataset.project + ":" + type;
+
+        parts.push({ source, type, key, index: parts.length, include: true, typeText: options.typing });
+      }
+    }
+
+    return parts;
+  }
+
+  function switchPage() {
+    controls.cancel();
+    floatProjects(page.owner.run);
+  }
+
+  function sortProjects() {
+    page.cancel();
+    floatProjects(controls.owner.run);
   }
 
   return (
     <div className="demoStage" ref={stage}>
       <FloatingPage {...options} pageKey={step} controls={page} background="#f6f6f4"
-        getBackground={background} getTargets={targets} onStart={controls.cancel}>
-        <FloatingList {...options} controls={controls} onStart={page.cancel} duration={options.duration * listRatio} splitChildren>
+        getBackground={background} getTargets={targets} onStart={switchPage}>
+        <FloatingList {...options} controls={controls} onStart={sortProjects} duration={options.duration * listRatio} splitChildren>
           {filtered.slice(0, 3).map(project => (
-            <Item key={project.id} id={project.id}>
-              <div className="demoRow">
+            <Item key={project.id} id={project.id} enter={enter} exit={exit}>
+              <div className="demoRow" data-project={project.id}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={project.image} alt="" />
                 <strong>{project.name}</strong>

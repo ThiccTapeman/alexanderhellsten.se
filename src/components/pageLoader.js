@@ -1,5 +1,8 @@
 // The order also determines where the items end up while floating.
 const groups = [
+  ["card", ".demoCard", 340],
+  ["control", ".interactiveDemo :is(button:not(.demoRow), label, summary)", 150],
+  ["caption", ".demoBar b, .demoRow strong, .demoTile strong, .demoArticle strong, .demoDescription, .demoBody", 175],
   ["label", ".eyebrow", 250],
   ["title", "h1", 430],
   ["intro", ".hero p", 365],
@@ -18,6 +21,26 @@ function getMain() {
 const pageIds = new WeakMap();
 let nextPageId = 0;
 
+// Reuse the positions of moving demo parts when the page takes over.
+export function capturePage(controls) {
+  const positions = new Map();
+  for (const demo of getMain()?.querySelectorAll(".interactiveDemo") || []) {
+    demo.dispatchEvent(new CustomEvent("capture-demo", { detail: positions }));
+  }
+
+  const run = controls.owner?.capture();
+  if (!positions.size || !run?.current) return run;
+
+  const starts = new Map();
+  for (const item of run.current.items) {
+    const position = positions.get(item.source);
+    if (position) starts.set(item.key, position);
+  }
+
+  run.redirect(starts);
+  return run;
+}
+
 function getTargets() {
   const main = getMain();
   if (!main) return null;
@@ -35,10 +58,12 @@ function getTargets() {
     const index = groups.findIndex(([, selectors]) => source.matches(selectors));
     const [type, , width] = groups[index];
     const trim = source.matches("h1, h2, h3, .eyebrow");
+    const demo = source.closest(".interactiveDemo");
     const light = type !== "image" && !source.closest(".hero, .dark, footer, .btn");
+    const invert = demo ? type === "caption" || source.matches("summary, label") : light;
     const key = pageId + ":" + targets.length;
 
-    targets.push({ source, key, type, index, width, light, trim });
+    targets.push({ source, key, type, index, width, light: invert, trim, typeText: demo ? type === "caption" : undefined });
   }
   return targets;
 }

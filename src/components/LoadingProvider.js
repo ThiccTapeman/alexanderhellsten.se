@@ -12,7 +12,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { usePathname } from "next/navigation";
 import { useMotion } from "./Motion";
 import { FloatingPage, useTransitionControls } from "floating-transitions/react";
-import { pageLoader } from "./pageLoader";
+import { capturePage, pageLoader } from "./pageLoader";
 import "./pageLoader.css";
 
 const LoadingCtx = createContext({ show: () => {} });
@@ -28,7 +28,7 @@ export function LoadingProvider({ children }) {
 
     // Next can fetch the new route after the click. Use the two halves of
     // the pinned v2 boundary's snapshot separately so the lift starts now.
-    pending.current = controls.owner?.capture();
+    pending.current = capturePage(controls);
   }, [controls, reduced]);
 
   useLayoutEffect(() => {

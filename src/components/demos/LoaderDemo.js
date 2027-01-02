@@ -1,70 +1,45 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { FloatingList, FloatingPage, Item, useTransitionControls } from "floating-transitions/react";
+import { useRef } from "react";
+import { FloatingPage, Item } from "floating-transitions/react";
+import { cardBackground } from "./cardBackground";
 
-const listRatio = 1.11 / 2.684;
-
-export default function LoaderDemo({ projects, step, options }) {
+export default function LoaderDemo({ projects, step, openProject, controls, options }) {
   const stage = useRef(null);
-  const page = useTransitionControls(true);
-  const list = useTransitionControls(true);
-  const [reverse, setReverse] = useState(false);
-  const [games, setGames] = useState(false);
+  const selected = projects[step - 1];
+  const visible = selected ? [selected] : projects;
 
-  const start = (step * 2) % projects.length;
-  const ordered = projects.slice(start).concat(projects.slice(0, start));
-  const filtered = games ? ordered.filter(project => project.type === "Game") : ordered;
-  if (reverse) filtered.reverse();
-
-  function sort() {
-    page.cancel();
-    setReverse(!reverse);
-  }
-
-  function filter() {
-    page.cancel();
-    setGames(!games);
-  }
-
-  // FloatingPage normally covers the window. Keep its layer inside the preview.
+  // Keep the page transition inside the demo.
   function background(layer) {
     if (layer.parentElement !== stage.current) {
       layer.style.position = "absolute";
       stage.current.appendChild(layer);
     }
 
-    return null;
+    return cardBackground(layer);
   }
 
-  function targets() {
-    const parts = stage.current.querySelectorAll(".demoRow > *");
-    return Array.from(parts, (source, index) => ({
-      source, index, include: true, typeText: options.typing,
-      type: source.matches("img") ? "image" : "title",
-    }));
-  }
+  return (
+    <div className="demoStage" ref={stage} aria-live="polite">
+      <FloatingPage {...options} controls={controls} pageKey={step} splitChildren
+        getBackground={background} background="#f6f6f4">
+        {visible.map((project, index) => {
+          const Card = selected ? "div" : "button";
+          const props = selected ? {} : { type: "button", onClick: () => openProject(index + 1) };
 
-  return <>
-    <div className="demoActions">
-      <button type="button" onClick={sort}>Reverse order</button>
-      <button type="button" aria-pressed={games} onClick={filter}>Games only</button>
-    </div>
-    <div className="demoStage" ref={stage}>
-      <FloatingPage {...options} pageKey={step} controls={page} background="#101013"
-        getBackground={background} getTargets={targets} onStart={list.cancel}>
-        <FloatingList {...options} controls={list} duration={options.duration * listRatio} splitChildren>
-          {filtered.slice(0, 3).map(project => (
+          return (
             <Item key={project.id} id={project.id}>
-              <div className="demoRow">
+              <Card {...props} className={selected ? "demoArticle" : "demoRow"}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={project.image} alt="" />
                 <strong>{project.name}</strong>
-              </div>
+                <span className="demoDescription">{project.description}</span>
+                {selected && project.body && <span className="demoBody">{project.body}</span>}
+              </Card>
             </Item>
-          ))}
-        </FloatingList>
+          );
+        })}
       </FloatingPage>
     </div>
-  </>;
+  );
 }
